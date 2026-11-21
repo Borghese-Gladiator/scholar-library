@@ -140,7 +140,7 @@ export function NoteList({
             <p className="text-muted-foreground">{query ? "No notes match your search." : EMPTY[kind]}</p>
             {kind === "notes" && !query && (
               <Button size="sm" onClick={onNew}>
-                New note
+                Write your first note
               </Button>
             )}
           </div>

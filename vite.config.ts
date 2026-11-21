@@ -34,7 +34,7 @@ export default defineConfig({
   ],
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.ts", ".awb-proof/**/*.test.ts"],
     testTimeout: 30000,
   },
 });
