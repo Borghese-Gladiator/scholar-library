@@ -92,6 +92,12 @@ export default function App() {
     <TooltipProvider>
       <Shell
         onSignOut={async () => {
+          for (let i = 0; i < 25 && navigator.onLine && !store.authLost; i++) {
+            await syncNow();
+            await store.refreshPending();
+            if (!store.pending) break;
+            await new Promise((r) => setTimeout(r, 200));
+          }
           await api.logout().catch(() => {});
           try {
             localStorage.removeItem("folio:user");
