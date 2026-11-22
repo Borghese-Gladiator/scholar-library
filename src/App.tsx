@@ -118,7 +118,22 @@ function Shell({ onSignOut, onReauth }: { onSignOut: () => void; onReauth: () =>
   const s = useSettings();
   const [kind, setKind] = useState<ViewKind>("notes");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedRaw] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem("folio:selected");
+    } catch {
+      return null;
+    }
+  });
+  const setSelected = useCallback((id: string | null) => {
+    setSelectedRaw(id);
+    try {
+      if (id) sessionStorage.setItem("folio:selected", id);
+      else sessionStorage.removeItem("folio:selected");
+    } catch {
+      /* ignore */
+    }
+  }, []);
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const [history, setHistory] = useState<string | null>(null);
