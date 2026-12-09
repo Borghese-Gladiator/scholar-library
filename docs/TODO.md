@@ -74,11 +74,11 @@ Not planned until a note needs it: math, Mermaid diagrams, and callouts (`> [!NO
 
 ### History
 
-- [ ] Show title changes in History. Now `store.history` in `src/lib/store.ts` reads only the `body` text. The title edits are already in the same `doc` rows of the log.
+- [x] Show title changes in History. Now `store.history` in `src/lib/store.ts` reads only the `body` text. The title edits are already in the same `doc` rows of the log.
   - Keep `{ at, title, body }` in each snapshot.
   - Show the title above the body in `HistoryDialog` in `src/components/Dialogs.tsx`.
   - Make Restore set the title and the body.
-- [ ] Move the snapshot loop into a pure function in `shared/`. Test it with an edit that changes only the title.
+- [x] Move the snapshot loop into a pure function in `shared/`. Test it with an edit that changes only the title.
 
 ### Search
 

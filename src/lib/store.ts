@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { Hlc } from "../../shared/hlc";
+import { snapshots } from "../../shared/history";
 import {
   REMOTE,
   applyChange,
@@ -386,23 +387,8 @@ class Store {
 
   async history(id: string) {
     await this.sealDrafts();
-    const rows = (await this.db.log.where("noteId").equals(id).toArray()).filter((r) => r.kind === "doc");
-    rows.sort((a, b) => (a.hlc < b.hlc ? -1 : 1));
-    const doc = new Y.Doc();
-    const snaps: { at: number; body: string }[] = [];
-    const text = doc.getText("body");
-    let lastWall = 0;
-    let lastBody = "";
-    const flush = () => lastWall && snaps.push({ at: lastWall, body: lastBody });
-    for (const r of rows) {
-      const wall = Number(r.hlc.slice(0, 13));
-      if (lastWall && wall - lastWall > 120_000) flush();
-      Y.applyUpdate(doc, Uint8Array.from(atob(r.payload), (ch) => ch.charCodeAt(0)));
-      lastWall = wall;
-      lastBody = text.toString();
-    }
-    flush();
-    return snaps.reverse();
+    const rows = await this.db.log.where("noteId").equals(id).toArray();
+    return snapshots(rows.filter((r) => r.kind === "doc"));
   }
 }
 

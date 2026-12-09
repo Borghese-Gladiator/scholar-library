@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Snapshot } from "../../shared/history";
 import { store } from "@/lib/store";
 import { formatDate } from "@/lib/hooks";
 import { updateSettings, useSettings } from "@/lib/settings";
@@ -117,7 +118,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
 }
 
 export function HistoryDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const [snaps, setSnaps] = useState<{ at: number; body: string }[] | null>(null);
+  const [snaps, setSnaps] = useState<Snapshot[] | null>(null);
 
   useEffect(() => {
     setSnaps(null);
@@ -141,12 +142,14 @@ export function HistoryDialog({ id, onClose }: { id: string | null; onClose: () 
               <li key={s.at} className="flex items-start gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <div className="text-xs text-muted-foreground">{formatDate(s.at)}</div>
+                  <div className="truncate text-sm font-medium">{s.title || "(no title)"}</div>
                   <div className="line-clamp-3 whitespace-pre-wrap break-words font-mono text-xs">{s.body || "(empty)"}</div>
                 </div>
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={() => {
+                    store.setText(id!, "title", s.title);
                     store.setText(id!, "body", s.body);
                     onClose();
                   }}
