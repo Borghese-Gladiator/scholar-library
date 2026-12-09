@@ -57,18 +57,18 @@ A poll every 30 seconds gives almost the same result with less code.
 
 The app stays markdown only. Preview already renders tables, column alignment, fenced code blocks, strikethrough, quotes, links, and task lists. These gaps remain:
 
-- [ ] Add syntax colors to Edit mode. Now Edit mode shows plain text, because `src/components/Editor.tsx` loads no highlight style.
+- [x] Add syntax colors to Edit mode. Now Edit mode shows plain text, because `src/components/Editor.tsx` loads no highlight style.
   - Add `syntaxHighlighting(classHighlighter)`. `classHighlighter` comes from `@lezer/highlight`. Put the `tok-*` colors in `src/globals.css`.
   - Use `markdown({ base: markdownLanguage })`. Then the editor parses GitHub tables, strikethrough, and task lists.
   - `@codemirror/language` and `@lezer/highlight` are in `node_modules` only as dependencies of other packages. Add them to `package.json`.
-- [ ] Add colors to code blocks.
+- [x] Add colors to code blocks.
   - Edit mode: pass `codeLanguages` from `@codemirror/language-data` to `markdown()`. It loads each language only when a note uses it.
   - Preview: color each `pre > code.language-*` with `highlightCode` and `classHighlighter` from `@lezer/highlight`. Use the same language parsers as Edit mode. Do not add a second highlighter, such as highlight.js.
   - Do the Preview step after the render, in the effect that loads images in `src/components/Preview.tsx`.
-- [ ] Fix footnotes. Now `[^1]` with `[^1]: text` renders as a broken link to `text`. Add `markdown-it-footnote` in `src/lib/markdown.ts`.
-- [ ] Let a wide table scroll by itself on a phone. Now the full Preview scrolls to the side. Set `.sl-prose table` in `src/globals.css` to `display: block; overflow-x: auto`.
-- [ ] Bind Tab and Shift+Tab to indent and outdent list items in Edit mode. Subtasks need this. Make sure that a keyboard user can still move focus out of the editor.
-- [ ] Add a unit test that renders a table, a code block, a footnote, and a nested task list.
+- [x] Fix footnotes. Now `[^1]` with `[^1]: text` renders as a broken link to `text`. Add `markdown-it-footnote` in `src/lib/markdown.ts`.
+- [x] Let a wide table scroll by itself on a phone. Now the full Preview scrolls to the side. Set `.sl-prose table` in `src/globals.css` to `display: block; overflow-x: auto`.
+- [x] Bind Tab and Shift+Tab to indent and outdent list items in Edit mode. Subtasks need this. Make sure that a keyboard user can still move focus out of the editor.
+- [x] Add a unit test that renders a table, a code block, a footnote, and a nested task list.
 
 Not planned until a note needs it: math, Mermaid diagrams, and callouts (`> [!NOTE]`).
 

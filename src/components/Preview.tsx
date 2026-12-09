@@ -1,6 +1,33 @@
 import { useEffect, useMemo, useRef } from "react";
+import { LanguageDescription } from "@codemirror/language";
+import { languages } from "@codemirror/language-data";
+import { classHighlighter, highlightCode } from "@lezer/highlight";
 import { renderMarkdown } from "@/lib/markdown";
 import { imageUrl } from "@/lib/images";
+
+async function colorCode(code: HTMLElement, live: () => boolean) {
+  const name = /language-(\S+)/.exec(code.className)?.[1];
+  const lang = name ? LanguageDescription.matchLanguageName(languages, name) : null;
+  if (!lang) return;
+  const { language } = await lang.load();
+  if (!live()) return;
+  const text = code.textContent ?? "";
+  const out = document.createDocumentFragment();
+  highlightCode(
+    text,
+    language.parser.parse(text),
+    classHighlighter,
+    (t, cls) => {
+      if (!cls) return out.append(t);
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = t;
+      out.append(span);
+    },
+    () => out.append("\n"),
+  );
+  code.replaceChildren(out);
+}
 
 export function Preview({ body, onToggleTask }: { body: string; onToggleTask?: (line: number) => void }) {
   const html = useMemo(() => renderMarkdown(body), [body]);
@@ -22,6 +49,9 @@ export function Preview({ body, onToggleTask }: { body: string; onToggleTask?: (
           img.alt = "Image loading";
         }
       });
+    });
+    root.querySelectorAll<HTMLElement>("pre > code[class*='language-']").forEach((code) => {
+      void colorCode(code, () => live).catch(() => {});
     });
     root.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((box) => {
       box.disabled = !onToggleTask;
