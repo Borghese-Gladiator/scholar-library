@@ -1,14 +1,14 @@
-# Folio Notes: Product Requirements
+# Scholar's Library: Product Requirements
 
 ## 1. Summary
 
-Folio is a plain-text notes app. It copies the core of Standard Notes, without the privacy features. Its main goal is to never lose an edit, even when the device is offline or the sync runs at a bad time.
+Scholar's Library is a plain-text notes app. It copies the core of Standard Notes, without the privacy features. Its main goal is to never lose an edit, even when the device is offline or the sync runs at a bad time.
 
 ## 2. Problem
 
 Standard Notes sync can delete changes. This happens when two devices edit the same note, or when a device goes online and offline fast. The user then sees a "Conflicts" view with duplicate notes, or loses text.
 
-A notes app must keep every typed character. Folio makes this a hard rule.
+A notes app must keep every typed character. Scholar's Library makes this a hard rule.
 
 ## 3. Goals
 
@@ -151,7 +151,7 @@ This is the core of the product.
 | One device pins, one device edits the text | Both changes stay. Pin and text are separate fields. |
 | The network drops during sync | The app retries. No data is lost or doubled. |
 
-## 9. How to use Folio
+## 9. How to use Scholar's Library
 
 1. Open the app in a browser. Install it to the home screen or desktop.
 2. Sign in once with your email and password.

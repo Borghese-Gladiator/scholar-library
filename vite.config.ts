@@ -3,18 +3,18 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { folioApi } from "./server/dev-plugin";
+import { libraryApi } from "./server/dev-plugin";
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    folioApi(),
+    libraryApi(),
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "Folio Notes",
-        short_name: "Folio",
+        name: "Scholar's Library",
+        short_name: "Library",
         description: "Offline-first plain text notes.",
         theme_color: "#ffffff",
         background_color: "#ffffff",

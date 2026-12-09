@@ -9,7 +9,7 @@ md.renderer.rules.image = (tokens, i, opts, env, self) => {
   const m = /^folio:\/\/sha256-([0-9a-f]{64})$/.exec(String(src));
   if (!m) return "";
   tokens[i].attrSet("src", "");
-  tokens[i].attrSet("data-folio-hash", m[1]);
+  tokens[i].attrSet("data-sl-hash", m[1]);
   tokens[i].attrSet("alt", tokens[i].content || "image");
   return defaultImage(tokens, i, opts, env, self);
 };
@@ -40,7 +40,7 @@ md.core.ruler.push("tasks", (state) => {
 export function renderMarkdown(src: string): string {
   const html = md.render(src);
   return DOMPurify.sanitize(html, {
-    ADD_ATTR: ["data-folio-hash", "data-line", "target"],
+    ADD_ATTR: ["data-sl-hash", "data-line", "target"],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
     FORBID_TAGS: ["style", "form"],
   });

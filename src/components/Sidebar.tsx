@@ -37,7 +37,7 @@ export function Sidebar({
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-10 items-center px-3 text-sm font-semibold">Folio</div>
+      <div className="flex h-10 items-center px-3 text-sm font-semibold">Scholar's Library</div>
       <nav aria-label="Views" className="flex flex-col gap-0.5 px-2">
         {ITEMS.map(({ k, label, Icon }) => (
           <button

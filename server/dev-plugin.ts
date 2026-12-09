@@ -4,18 +4,18 @@ import { migrate } from "./db";
 import { handle, type Ctx } from "./app";
 
 const DEV_USERS = [
-  { id: "u-me", email: "me@folio.local", name: "Me" },
-  { id: "u-other", email: "other@folio.local", name: "Other" },
+  { id: "u-me", email: "me@scholar-library.local", name: "Me" },
+  { id: "u-other", email: "other@scholar-library.local", name: "Other" },
 ];
 
-export function folioApi(): Plugin {
+export function libraryApi(): Plugin {
   let ctx: Promise<Ctx> | null = null;
 
   const init = async (): Promise<Ctx> => {
     const { pgliteDb } = await import("./pglite");
-    const db = pgliteDb(process.env.FOLIO_DATA_DIR ?? ".data/pg");
+    const db = pgliteDb(process.env.SL_DATA_DIR ?? ".data/pg");
     await migrate(db);
-    const hash = bcrypt.hashSync("folio-dev", 8);
+    const hash = bcrypt.hashSync("scholar-library-dev", 8);
     for (const u of DEV_USERS)
       await db.query("insert into users (id, email, name, pw_hash) values ($1, $2, $3, $4) on conflict do nothing", [
         u.id,
@@ -50,7 +50,7 @@ export function folioApi(): Plugin {
   };
 
   return {
-    name: "folio-api",
+    name: "scholar-library-api",
     apply: "serve",
     configureServer: (server) => void server.middlewares.use(middleware),
     configurePreviewServer: (server) => void server.middlewares.use(middleware),

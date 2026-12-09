@@ -1,4 +1,4 @@
-# Folio Notes
+# Scholar's Library
 
 An offline-first notes app for two people. See `PRD.md` for the product and `plan.md` for the design.
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Sign in as `me@folio.local` or `other@folio.local`. The password is `folio-dev`. The dev database is a local folder, `.data/pg`. These accounts exist only in dev.
+Open http://localhost:5173. Sign in as `me@scholar-library.local` or `other@scholar-library.local`. The password is `scholar-library-dev`. The dev database is a local folder, `.data/pg`. These accounts exist only in dev.
 
 ## Test
 
@@ -27,8 +27,8 @@ npx playwright test
 
 ```sh
 DATABASE_URL=... npm run db:init
-DATABASE_URL=... FOLIO_PASSWORD=... npm run user:create -- you@example.com "Your Name"
-DATABASE_URL=... FOLIO_PASSWORD=... npm run user:create -- friend@example.com "Friend Name"
+DATABASE_URL=... SL_PASSWORD=... npm run user:create -- you@example.com "Your Name"
+DATABASE_URL=... SL_PASSWORD=... npm run user:create -- friend@example.com "Friend Name"
 ```
 
 5. Deploy. The cron job in `vercel.json` removes notes 30 days after "Delete for good".

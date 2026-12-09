@@ -13,7 +13,7 @@ import {
 } from "../../shared/note";
 import { applyTextDiff, toB64 } from "../../shared/text";
 import type { Change, FlagName } from "../../shared/types";
-import { FolioDb, toChange, type DraftRow, type LogRow } from "./db";
+import { LibraryDb, toChange, type DraftRow, type LogRow } from "./db";
 
 export interface User {
   id: string;
@@ -42,7 +42,7 @@ const GROUPED: ViewKind[] = ["notes", "archived"];
 
 class Store {
   user!: User;
-  db!: FolioDb;
+  db!: LibraryDb;
   hlc!: Hlc;
   deviceId = "";
   own = new Map<string, Entry>();
@@ -103,7 +103,7 @@ class Store {
 
   async init(user: User) {
     this.user = user;
-    this.db = new FolioDb(user.id);
+    this.db = new LibraryDb(user.id);
     let dev = localStorage.getItem("folio:device");
     if (!dev) {
       dev = crypto.randomUUID();

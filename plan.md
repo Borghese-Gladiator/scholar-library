@@ -1,4 +1,4 @@
-# Plan: Folio Notes
+# Plan: Scholar's Library
 
 ## Brief
 
