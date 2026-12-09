@@ -151,25 +151,25 @@
 }
 
 @layer components {
-  .folio-prose {
+  .sl-prose {
     @apply text-sm leading-relaxed;
   }
-  .folio-prose h1 { @apply mt-4 mb-2 text-lg font-semibold; }
-  .folio-prose h2 { @apply mt-4 mb-2 text-base font-semibold; }
-  .folio-prose h3, .folio-prose h4 { @apply mt-3 mb-1 text-sm font-semibold; }
-  .folio-prose p { @apply my-2; }
-  .folio-prose ul { @apply my-2 list-disc pl-5; }
-  .folio-prose ol { @apply my-2 list-decimal pl-5; }
-  .folio-prose li:has(> input[type="checkbox"]), .folio-prose li:has(> p > input[type="checkbox"]) { @apply list-none; }
-  .folio-prose input[type="checkbox"] { @apply mr-2 size-3.5 align-middle accent-primary; }
-  .folio-prose a { @apply text-primary underline underline-offset-2; }
-  .folio-prose blockquote { @apply my-2 border-l-2 border-border pl-3 text-muted-foreground; }
-  .folio-prose code { @apply rounded-sm bg-muted px-1 font-mono text-xs; }
-  .folio-prose pre { @apply my-2 overflow-x-auto rounded-md bg-muted p-3; }
-  .folio-prose pre code { @apply bg-transparent p-0; }
-  .folio-prose table { @apply my-2 w-full border-collapse text-xs; }
-  .folio-prose th, .folio-prose td { @apply border border-border px-2 py-1 text-left; }
-  .folio-prose hr { @apply my-4 border-border; }
-  .folio-prose img { @apply my-2 max-h-96 max-w-full rounded-md; }
-  .folio-img-loading { @apply min-h-16 min-w-32 bg-muted text-xs text-muted-foreground; }
+  .sl-prose h1 { @apply mt-4 mb-2 text-lg font-semibold; }
+  .sl-prose h2 { @apply mt-4 mb-2 text-base font-semibold; }
+  .sl-prose h3, .sl-prose h4 { @apply mt-3 mb-1 text-sm font-semibold; }
+  .sl-prose p { @apply my-2; }
+  .sl-prose ul { @apply my-2 list-disc pl-5; }
+  .sl-prose ol { @apply my-2 list-decimal pl-5; }
+  .sl-prose li:has(> input[type="checkbox"]), .sl-prose li:has(> p > input[type="checkbox"]) { @apply list-none; }
+  .sl-prose input[type="checkbox"] { @apply mr-2 size-3.5 align-middle accent-primary; }
+  .sl-prose a { @apply text-primary underline underline-offset-2; }
+  .sl-prose blockquote { @apply my-2 border-l-2 border-border pl-3 text-muted-foreground; }
+  .sl-prose code { @apply rounded-sm bg-muted px-1 font-mono text-xs; }
+  .sl-prose pre { @apply my-2 overflow-x-auto rounded-md bg-muted p-3; }
+  .sl-prose pre code { @apply bg-transparent p-0; }
+  .sl-prose table { @apply my-2 w-full border-collapse text-xs; }
+  .sl-prose th, .sl-prose td { @apply border border-border px-2 py-1 text-left; }
+  .sl-prose hr { @apply my-4 border-border; }
+  .sl-prose img { @apply my-2 max-h-96 max-w-full rounded-md; }
+  .sl-img-loading { @apply min-h-16 min-w-32 bg-muted text-xs text-muted-foreground; }
 }

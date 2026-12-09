@@ -1,14 +1,14 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 
-export async function signIn(page: Page, email = "me@folio.local") {
+export async function signIn(page: Page, email = "me@scholar-library.local") {
   await page.goto("/");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("folio-dev");
+  await page.getByLabel("Password").fill("scholar-library-dev");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "New note" }).first()).toBeVisible();
 }
 
-export async function freshUser(browser: Browser, email = "me@folio.local") {
+export async function freshUser(browser: Browser, email = "me@scholar-library.local") {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await signIn(page, email);

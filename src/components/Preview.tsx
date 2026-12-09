@@ -10,14 +10,14 @@ export function Preview({ body, onToggleTask }: { body: string; onToggleTask?: (
     const root = ref.current;
     if (!root) return;
     let live = true;
-    root.querySelectorAll<HTMLImageElement>("img[data-folio-hash]").forEach((img) => {
-      const hash = img.dataset.folioHash!;
-      img.classList.add("folio-img-loading");
+    root.querySelectorAll<HTMLImageElement>("img[data-sl-hash]").forEach((img) => {
+      const hash = img.dataset.slHash!;
+      img.classList.add("sl-img-loading");
       void imageUrl(hash).then((url) => {
         if (!live) return;
         if (url) {
           img.src = url;
-          img.classList.remove("folio-img-loading");
+          img.classList.remove("sl-img-loading");
         } else {
           img.alt = "Image loading";
         }
@@ -34,7 +34,7 @@ export function Preview({ body, onToggleTask }: { body: string; onToggleTask?: (
   return (
     <div
       ref={ref}
-      className="folio-prose max-w-prose px-0 pb-24 pt-2"
+      className="sl-prose max-w-prose px-0 pb-24 pt-2"
       onClick={(e) => {
         const t = e.target as HTMLElement;
         if (t instanceof HTMLInputElement && t.dataset.line && onToggleTask) {

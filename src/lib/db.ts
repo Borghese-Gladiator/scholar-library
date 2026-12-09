@@ -24,7 +24,7 @@ export interface MetaRow {
   value: unknown;
 }
 
-export class FolioDb extends Dexie {
+export class LibraryDb extends Dexie {
   log!: Table<LogRow, string>;
   drafts!: Table<DraftRow, string>;
   blobs!: Table<BlobRow, string>;

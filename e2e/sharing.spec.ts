@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { freshUser, newNote, synced } from "./helpers";
 
 test("a shared note is read only for the other user, and sharing can stop", async ({ browser }) => {
-  const me = await freshUser(browser, "me@folio.local");
-  const other = await freshUser(browser, "other@folio.local");
+  const me = await freshUser(browser, "me@scholar-library.local");
+  const other = await freshUser(browser, "other@scholar-library.local");
 
   await newNote(me.page, "Private one", "mine only");
   await newNote(me.page, "Visible one", "look at this");

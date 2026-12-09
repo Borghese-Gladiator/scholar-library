@@ -1,4 +1,4 @@
-# Design spec: Folio Notes
+# Design spec: Scholar's Library
 
 The awb default theme. It is dense, quiet and fast, in the style of Linear. `globals.css` holds the values. This page says how to use them. A component that needs a value not on this page means this page is wrong: change the page first.
 

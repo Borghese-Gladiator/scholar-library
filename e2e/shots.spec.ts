@@ -15,8 +15,8 @@ test("screenshots", async ({ browser }) => {
   const m = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const p = await m.newPage();
   await p.goto("/");
-  await p.getByLabel("Email").fill("me@folio.local");
-  await p.getByLabel("Password").fill("folio-dev");
+  await p.getByLabel("Email").fill("me@scholar-library.local");
+  await p.getByLabel("Password").fill("scholar-library-dev");
   await p.getByRole("button", { name: "Sign in" }).click();
   await p.getByLabel("Note list").waitFor();
   await p.screenshot({ path: process.env.SHOTS + "/mobile.png" });

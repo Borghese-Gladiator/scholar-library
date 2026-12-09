@@ -27,7 +27,7 @@ export function Login({ onDone, note }: { onDone: (u: User) => void; note?: stri
           }
         }}
       >
-        <h1 className="text-lg font-semibold">Folio Notes</h1>
+        <h1 className="text-lg font-semibold">Scholar's Library</h1>
         <p className="text-muted-foreground">{note ?? "Sign in to sync your notes."}</p>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Email

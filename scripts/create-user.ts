@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { migrate, neonDb } from "../server/db";
 
 const [email, name] = process.argv.slice(2);
-const password = process.env.FOLIO_PASSWORD;
+const password = process.env.SL_PASSWORD;
 const url = process.env.DATABASE_URL;
 if (!url || !email || !name || !password) {
-  throw new Error("Usage: DATABASE_URL=... FOLIO_PASSWORD=... npm run user:create -- <email> <name>");
+  throw new Error("Usage: DATABASE_URL=... SL_PASSWORD=... npm run user:create -- <email> <name>");
 }
 const db = neonDb(url);
 await migrate(db);

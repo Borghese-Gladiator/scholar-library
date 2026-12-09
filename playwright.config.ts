@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: `http://localhost:${port}`, ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
   webServer: {
-    command: `npm run build && FOLIO_DATA_DIR=memory:// npx vite preview --port ${port} --strictPort`,
+    command: `npm run build && SL_DATA_DIR=memory:// npx vite preview --port ${port} --strictPort`,
     url: `http://localhost:${port}/api/me`,
     ignoreHTTPSErrors: true,
     reuseExistingServer: false,

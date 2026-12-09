@@ -5,7 +5,7 @@ npm ci
 
 ## start
 ```sh
-npm run build && FOLIO_DATA_DIR=memory:// npx vite preview --port {port} --strictPort
+npm run build && SL_DATA_DIR=memory:// npx vite preview --port {port} --strictPort
 ```
 url: http://localhost:{port}
 ready: /api/me
