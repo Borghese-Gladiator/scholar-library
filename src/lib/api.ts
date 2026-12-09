@@ -1,0 +1,41 @@
+import type { Change } from "../../shared/types";
+
+export class AuthError extends Error {}
+
+async function req(path: string, init: RequestInit = {}) {
+  const r = await fetch(path, { credentials: "same-origin", ...init });
+  if (r.status === 401) throw new AuthError();
+  if (!r.ok) throw new Error(`${init.method ?? "GET"} ${path} failed with ${r.status}`);
+  return r;
+}
+
+const jsonInit = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  push: (changes: Change[]) =>
+    req("/api/changes", jsonInit("POST", { changes })).then((r) => r.json() as Promise<{ accepted: string[]; rejected: string[] }>),
+  pull: (after: number) =>
+    req(`/api/changes?after=${after}`).then((r) => r.json() as Promise<{ changes: Change[]; more: boolean }>),
+  shared: () =>
+    req("/api/shared").then((r) => r.json() as Promise<{ changes: Change[]; owners: Record<string, string> }>),
+  putBlob: (hash: string, data: Blob) => req(`/api/blobs/${hash}`, { method: "PUT", body: data }),
+  getBlob: (hash: string) => req(`/api/blobs/${hash}`).then((r) => r.blob()),
+  logout: () => fetch("/api/logout", { method: "POST" }),
+};
+
+export async function login(email: string, password: string) {
+  const r = await fetch("/api/login", jsonInit("POST", { email, password }));
+  if (!r.ok) throw new Error(r.status === 401 ? "Wrong email or password." : "Could not sign in. Try again.");
+  return (await r.json()).user as { id: string; email: string; name: string };
+}
+
+export async function whoami() {
+  const r = await fetch("/api/me", { credentials: "same-origin" });
+  if (r.status === 401) return "unauthorized" as const;
+  if (!r.ok) throw new Error("me failed");
+  return (await r.json()).user as { id: string; email: string; name: string };
+}

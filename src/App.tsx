@@ -1,0 +1,307 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Archive, Download, FileText, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { toast } from "sonner";
+import { api, whoami } from "@/lib/api";
+import { exportAll } from "@/lib/backup";
+import { startSync, syncNow } from "@/lib/sync";
+import { store, type User, type ViewKind } from "@/lib/store";
+import { focusTitleFor, useStoreVersion } from "@/lib/hooks";
+import { updateSettings, useSettings } from "@/lib/settings";
+import { Sidebar } from "@/components/Sidebar";
+import { NoteList } from "@/components/NoteList";
+import { NotePane } from "@/components/NotePane";
+import { Login } from "@/components/Login";
+import { ConfirmDialog, HistoryDialog, SettingsDialog } from "@/components/Dialogs";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Toaster } from "@/components/ui/sonner";
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+
+type Boot = { s: "loading" } | { s: "login"; note?: string } | { s: "ready"; user: User } | { s: "error"; msg: string };
+
+let started = false;
+
+async function open(user: User) {
+  await store.init(user);
+  if (!started) {
+    started = true;
+    startSync();
+  } else {
+    void syncNow();
+  }
+}
+
+export default function App() {
+  const [boot, setBoot] = useState<Boot>({ s: "loading" });
+
+  const enter = useCallback(async (user: User) => {
+    try {
+      localStorage.setItem("folio:user", JSON.stringify(user));
+    } catch {
+      /* ignore */
+    }
+    await open(user);
+    setBoot({ s: "ready", user });
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      let cached: User | null = null;
+      try {
+        cached = JSON.parse(localStorage.getItem("folio:user") ?? "null");
+      } catch {
+        /* ignore */
+      }
+      try {
+        const me = await whoami();
+        if (me === "unauthorized") {
+          if (cached) {
+            store.authLost = true;
+            await enter(cached);
+            return;
+          }
+          setBoot({ s: "login" });
+        } else {
+          await enter(me);
+        }
+      } catch {
+        if (cached) await enter(cached);
+        else setBoot({ s: "error", msg: "Cannot reach the server. Connect once to sign in." });
+      }
+    })();
+  }, [enter]);
+
+  if (boot.s === "loading")
+    return (
+      <main className="flex min-h-dvh items-center justify-center text-muted-foreground" aria-busy>
+        Loading…
+      </main>
+    );
+  if (boot.s === "error")
+    return (
+      <main className="flex min-h-dvh items-center justify-center p-4 text-muted-foreground">{boot.msg}</main>
+    );
+  if (boot.s === "login")
+    return (
+      <>
+        <Login onDone={(u) => void enter(u)} note={boot.note} />
+        <Toaster />
+      </>
+    );
+
+  return (
+    <>
+      <Shell
+        onSignOut={async () => {
+          for (let i = 0; i < 25 && navigator.onLine && !store.authLost; i++) {
+            await syncNow();
+            await store.refreshPending();
+            if (!store.pending) break;
+            await new Promise((r) => setTimeout(r, 200));
+          }
+          await api.logout().catch(() => {});
+          try {
+            localStorage.removeItem("folio:user");
+          } catch {
+            /* ignore */
+          }
+          location.reload();
+        }}
+        onReauth={() => setBoot({ s: "login", note: "Your session ended. Sign in to sync again. Your notes stay on this device." })}
+      />
+      <Toaster />
+    </>
+  );
+}
+
+function Shell({ onSignOut, onReauth }: { onSignOut: () => void; onReauth: () => void }) {
+  useStoreVersion();
+  const s = useSettings();
+  const [kind, setKind] = useState<ViewKind>("notes");
+  const [query, setQuery] = useState("");
+  const [selected, setSelectedRaw] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem("folio:selected");
+    } catch {
+      return null;
+    }
+  });
+  const setSelected = useCallback((id: string | null) => {
+    setSelectedRaw(id);
+    try {
+      if (id) sessionStorage.setItem("folio:selected", id);
+      else sessionStorage.removeItem("folio:selected");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const [menu, setMenu] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [history, setHistory] = useState<string | null>(null);
+  const [purge, setPurge] = useState<null | "one" | "all">(null);
+  const [palette, setPalette] = useState(false);
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const notes = store.select(kind, query, s.sort, s.titleSource, s.searchScope);
+  const current = selected && notes.some((n) => n.id === selected) ? selected : null;
+  const desktopId = current ?? (notes[0]?.id ?? null);
+  const detailId = mobileDetail ? current : desktopId;
+
+  const pick = (k: ViewKind) => {
+    setKind(k);
+    setSelected(null);
+    setMobileDetail(false);
+    setMenu(false);
+  };
+
+  const newNote = useCallback(() => {
+    const id = store.createNote();
+    setKind("notes");
+    setQuery("");
+    setSelected(id);
+    setMobileDetail(true);
+    focusTitleFor.id = id;
+  }, []);
+
+  const after = () => {
+    setSelected(null);
+    setMobileDetail(false);
+  };
+
+  const trashed = useMemo(() => store.select("trash", "", "edited", "field"), [store.version]);
+
+  const commands: { label: string; Icon: typeof FileText; run: () => void }[] = [
+    { label: "New note", Icon: Plus, run: newNote },
+    { label: "Go to Notes", Icon: FileText, run: () => pick("notes") },
+    { label: "Go to Archived", Icon: Archive, run: () => pick("archived") },
+    { label: "Go to Trash", Icon: Trash2, run: () => pick("trash") },
+    { label: "Go to Shared with me", Icon: Users, run: () => pick("shared") },
+    { label: "Export all notes", Icon: Download, run: () => void exportAll() },
+    { label: "Settings", Icon: SettingsIcon, run: () => setSettings(true) },
+  ];
+
+  return (
+    <div className="flex h-dvh overflow-hidden">
+      <aside className="hidden w-56 shrink-0 border-r md:block">
+        <Sidebar kind={kind} onPick={pick} onSettings={() => setSettings(true)} onSignOut={onSignOut} onReauth={onReauth} />
+      </aside>
+      <Sheet open={menu} onOpenChange={setMenu}>
+        <SheetContent side="left" className="w-64 p-0">
+          <SheetTitle className="sr-only">Views</SheetTitle>
+          <Sidebar kind={kind} onPick={pick} onSettings={() => setSettings(true)} onSignOut={onSignOut} onReauth={onReauth} />
+        </SheetContent>
+      </Sheet>
+
+      <section
+        aria-label="Note list"
+        className={`${mobileDetail ? "hidden md:block" : "block"} w-full shrink-0 border-r md:w-80`}
+      >
+        <NoteList
+          kind={kind}
+          notes={notes}
+          loading={loading}
+          selectedId={detailId}
+          query={query}
+          s={s}
+          onQuery={setQuery}
+          onSelect={(id) => {
+            setSelected(id);
+            setMobileDetail(true);
+          }}
+          onNew={newNote}
+          onMenu={() => setMenu(true)}
+        />
+        {kind === "trash" && trashed.length > 0 && (
+          <div className="border-t p-2">
+            <button
+              type="button"
+              className="h-7 w-full rounded-md text-sm text-destructive hover:bg-accent"
+              onClick={() => setPurge("all")}
+            >
+              Empty trash
+            </button>
+          </div>
+        )}
+      </section>
+
+      <main className={`${mobileDetail ? "block" : "hidden md:block"} min-w-0 flex-1`}>
+        {detailId ? (
+          <NotePane
+            key={detailId}
+            id={detailId}
+            titleFromBody={s.titleSource === "firstLine"}
+            onBack={() => setMobileDetail(false)}
+            onHistory={() => setHistory(detailId)}
+            onAfter={after}
+            onConfirmPurge={() => setPurge("one")}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-muted-foreground">Select a note.</div>
+        )}
+      </main>
+
+      <SettingsDialog open={settings} onClose={() => setSettings(false)} />
+      <HistoryDialog id={history} onClose={() => setHistory(null)} />
+      <ConfirmDialog
+        open={purge !== null}
+        title={purge === "all" ? "Empty trash?" : "Delete this note for good?"}
+        body="The note leaves every device. The server keeps the data for 30 days, in case a late offline edit arrives."
+        action="Delete for good"
+        onClose={() => setPurge(null)}
+        onConfirm={() => {
+          const ids = purge === "all" ? trashed.map((n) => n.id) : detailId ? [detailId] : [];
+          for (const id of ids) store.setFlag(id, "purged", true);
+          after();
+          toast(ids.length === 1 ? "Note deleted." : `${ids.length} notes deleted.`);
+        }}
+      />
+      <CommandDialog open={palette} onOpenChange={setPalette}>
+        <CommandInput placeholder="Type a command…" />
+        <CommandList>
+          <CommandEmpty>No command found.</CommandEmpty>
+          <CommandGroup heading="Actions">
+            {commands.map(({ label, Icon, run }) => (
+              <CommandItem
+                key={label}
+                onSelect={() => {
+                  setPalette(false);
+                  run();
+                }}
+              >
+                <Icon className="size-4" strokeWidth={1.5} />
+                {label}
+              </CommandItem>
+            ))}
+            {(["dark", "light"] as const).map((t) => (
+              <CommandItem
+                key={t}
+                onSelect={() => {
+                  setPalette(false);
+                  updateSettings({ theme: t });
+                }}
+              >
+                Theme: {t}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+    </div>
+  );
+}
