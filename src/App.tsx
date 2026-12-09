@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, FileText, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, Download, FileText, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, whoami } from "@/lib/api";
+import { exportAll } from "@/lib/backup";
 import { startSync, syncNow } from "@/lib/sync";
 import { store, type User, type ViewKind } from "@/lib/store";
 import { focusTitleFor, useStoreVersion } from "@/lib/hooks";
@@ -191,6 +192,7 @@ function Shell({ onSignOut, onReauth }: { onSignOut: () => void; onReauth: () =>
     { label: "Go to Archived", Icon: Archive, run: () => pick("archived") },
     { label: "Go to Trash", Icon: Trash2, run: () => pick("trash") },
     { label: "Go to Shared with me", Icon: Users, run: () => pick("shared") },
+    { label: "Export all notes", Icon: Download, run: () => void exportAll() },
     { label: "Settings", Icon: SettingsIcon, run: () => setSettings(true) },
   ];
 

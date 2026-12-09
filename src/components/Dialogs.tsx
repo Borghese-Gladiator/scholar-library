@@ -3,7 +3,8 @@ import type { Snapshot } from "../../shared/history";
 import { store } from "@/lib/store";
 import { formatDate } from "@/lib/hooks";
 import { updateSettings, useSettings } from "@/lib/settings";
-import { Button } from "@/components/ui/button";
+import { exportAll, importZipFile } from "@/lib/backup";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -110,6 +111,26 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
                 <SelectItem value="system">System</SelectItem>
               </SelectContent>
             </Select>
+          </Row>
+          <Row label="Backup" hint="A zip of your notes and images. Import adds new notes.">
+            <div className="flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => void exportAll()}>
+                Export all notes
+              </Button>
+              <label className={buttonVariants({ size: "sm", variant: "secondary", className: "cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50" })}>
+                Import notes
+                <input
+                  type="file"
+                  accept=".zip,application/zip"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) void importZipFile(f);
+                  }}
+                />
+              </label>
+            </div>
           </Row>
         </div>
       </DialogContent>

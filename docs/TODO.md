@@ -92,16 +92,16 @@ Not planned until a note needs it: math, Mermaid diagrams, and callouts (`> [!NO
 
 ### Export and backup
 
-- [ ] Add "Export all notes" to Settings and to the command palette. It downloads one zip file.
+- [x] Add "Export all notes" to Settings and to the command palette. It downloads one zip file.
   - Put each note in a `.md` file in `notes/`, `archived/`, or `trash/`.
   - Start each file with front matter: `title`, `created`, `edited`, and `pinned`.
   - Put the images in `images/<hash>.<ext>`. Change each `folio://sha256-<hash>` link to that path, so that other apps can show the images.
   - Run a sync first. Then download each image that is not on this device.
   - Use `fflate` to make the zip. The browser has no zip writer. `CompressionStream` makes gzip, not zip.
   - The export holds the current text only. It does not hold History.
-- [ ] Import an export zip. Make each file a new note with a new ID. Do not change the notes that are already in the app. Use the same code for the Standard Notes import.
-- [ ] Add a unit test: export two notes and an image, import the zip, and compare the result.
-- [ ] Find the restore window of the Neon plan, and write it in `README.md`. Add a server backup on a schedule only if that window is too short.
+- [x] Import an export zip. Make each file a new note with a new ID. Do not change the notes that are already in the app. Use the same code for the Standard Notes import.
+- [x] Add a unit test: export two notes and an image, import the zip, and compare the result.
+- [x] Find the restore window of the Neon plan, and write it in `README.md`. Add a server backup on a schedule only if that window is too short.
 
 ### Settings sync
 

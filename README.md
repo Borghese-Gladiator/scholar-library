@@ -34,3 +34,17 @@ DATABASE_URL=... SL_PASSWORD=... npm run user:create -- friend@example.com "Frie
 5. Deploy. The cron job in `vercel.json` removes notes 30 days after "Delete for good".
 
 Keep secrets in Vercel environment variables. Do not commit them.
+
+## Backups
+
+Neon can restore the database to an earlier time only inside its restore window:
+
+| Neon plan | Restore window |
+| --- | --- |
+| Free | 6 hours, and at most 1 GB of changes |
+| Launch | Up to 7 days |
+| Scale | Up to 30 days |
+
+The default window on a paid plan is 1 day. To get a longer window, change it in the Neon project settings.
+
+Each device keeps a full copy of the notes. To keep a backup outside the server, open Settings and click "Export all notes". The zip holds a markdown file for each note and the images. To get the notes back, click "Import notes" and select the zip. The app has no scheduled server backup now.
