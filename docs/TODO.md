@@ -170,19 +170,22 @@ Rules:
 
 Steps:
 
-- [ ] Write the parser in `shared/tasks.ts`. The browser and the server both use it.
-- [ ] Add unit tests for each row of the table, and for an email address that contains `@`.
+- [x] Write the parser in `shared/tasks.ts`. The browser and the server both use it. Done for the priority mark only.
+- [ ] Add the due date, the time, the repeat rule, and the labels to `parseTasks`.
+- [ ] Add unit tests for each row of the table, and for an email address that contains `@`. The priority rows are in `tests/tasks.test.ts`.
 - [ ] Add an "Add date" button to the note toolbar. It opens a native `<input type="datetime-local">` and adds the token at the end of the current line.
-- [ ] In Preview, show the date, the priority, and the labels as small chips. Show an overdue date in red.
+- [ ] In Preview, show the date and the labels as small chips. Show an overdue date in red. The priority chip is done.
 
 ### Tasks view and filters
 
-- [ ] Add a Tasks group to the sidebar with three views: Today, Upcoming, and Calendar. Today shows the tasks that are overdue or due today.
-- [ ] Build the task list in `src/lib/tasks.ts` from `store.own`. Parse a note again only when its text changes. Clear the cache in `touch()` in `src/lib/store.ts`, as `Entry.hay` does.
+The Priority view is done. It lists the open tasks with `!1`, `!2`, or `!3`, grouped by priority. Notes with an open `!1` task show first in the Notes view. See `docs/PRD.md`, section 7.8a.
+
+- [ ] Add a Tasks group to the sidebar with three views: Today, Upcoming, and Calendar. Today shows the tasks that are overdue or due today. Put Priority in the same group.
+- [x] Build the task list from `store.own`. Parse a note again only when its text changes. Done: `viewOf` puts `tasks` in `NoteView`, and `touch()` clears the cached view. `store.priorityTasks` reads it.
 - [ ] Sort the tasks by date, then by priority, then by time.
 - [ ] Add filters above the list: priority, label, and open or done. The filters combine with AND. Keep them on the device.
 - [ ] A click on a task opens its note in Edit mode, with the cursor on that line.
-- [ ] A tick in the Tasks view changes the line text. Use the same code as a tick in Preview.
+- [x] A tick in the Tasks view changes the line text. Use the same code as a tick in Preview. Done: `store.tick`.
 
 Later, only if needed: saved filters, and a filter query language.
 

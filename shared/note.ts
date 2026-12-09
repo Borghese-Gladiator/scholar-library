@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { hlcWall } from "./hlc";
+import { parseTasks, type Task } from "./tasks";
 import { fromB64 } from "./text";
 import { FLAGS, type Change, type FlagName } from "./types";
 
@@ -27,6 +28,7 @@ export interface NoteView {
   shared: boolean;
   createdAt: number;
   editedAt: number;
+  tasks: Task[];
 }
 
 export function newNote(id: string, ownerId = ""): NoteState {
@@ -53,12 +55,13 @@ export const flagPayload = (f: FlagName, v: boolean) => JSON.stringify({ f, v })
 export function viewOf(n: NoteState, me: string): NoteView {
   const on = (f: FlagName) => !!n.flags[f]?.v;
   const stale = (f: FlagName) => on(f) && !(n.lastDocHlc > n.flags[f]!.hlc);
+  const body = n.doc.getText("body").toString();
   return {
     id: n.id,
     ownerId: n.ownerId,
     mine: n.ownerId === me,
     title: n.doc.getText("title").toString(),
-    body: n.doc.getText("body").toString(),
+    body,
     pinned: on("pinned"),
     archived: on("archived"),
     trashed: stale("trashed"),
@@ -66,6 +69,7 @@ export function viewOf(n: NoteState, me: string): NoteView {
     shared: on("shared"),
     createdAt: hlcWall(n.createdHlc),
     editedAt: hlcWall(n.lastDocHlc) || hlcWall(n.createdHlc),
+    tasks: parseTasks(body),
   };
 }
 
