@@ -14,3 +14,9 @@ ready: /api/me
 ```sh
 npx vitest run --reporter=junit --outputFile={report} {tests}
 ```
+
+## checks
+```sh
+npx tsc --noEmit
+npx vitest run tests
+```
