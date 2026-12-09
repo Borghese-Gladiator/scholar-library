@@ -2,8 +2,11 @@ import { useEffect, useRef } from "react";
 import * as Y from "yjs";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
-import { defaultKeymap } from "@codemirror/commands";
-import { markdown, markdownKeymap } from "@codemirror/lang-markdown";
+import { defaultKeymap, indentWithTab } from "@codemirror/commands";
+import { markdown, markdownKeymap, markdownLanguage } from "@codemirror/lang-markdown";
+import { syntaxHighlighting } from "@codemirror/language";
+import { languages } from "@codemirror/language-data";
+import { classHighlighter } from "@lezer/highlight";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import { toast } from "sonner";
 import { imageRef, linkOnPaste } from "../../shared/text";
@@ -44,8 +47,9 @@ export function Editor({ text }: { text: Y.Text }) {
       state: EditorState.create({
         doc: text.toString(),
         extensions: [
-          keymap.of([...yUndoManagerKeymap, ...markdownKeymap, ...defaultKeymap]),
-          markdown(),
+          keymap.of([...yUndoManagerKeymap, ...markdownKeymap, ...defaultKeymap, indentWithTab]),
+          markdown({ base: markdownLanguage, codeLanguages: languages }),
+          syntaxHighlighting(classHighlighter),
           EditorView.lineWrapping,
           placeholder("Start typing…"),
           theme,

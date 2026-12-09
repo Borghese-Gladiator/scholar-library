@@ -1,7 +1,8 @@
 import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
+import footnote from "markdown-it-footnote";
 
-const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
+const md = new MarkdownIt({ html: false, linkify: true, breaks: true }).use(footnote);
 
 const defaultImage = md.renderer.rules.image!;
 md.renderer.rules.image = (tokens, i, opts, env, self) => {

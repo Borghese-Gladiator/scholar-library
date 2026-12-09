@@ -20,8 +20,12 @@ The awb default theme. It is dense, quiet and fast, in the style of Linear. `glo
 | `status-progress` | `oklch(0.72 0.15 75)` | `oklch(0.78 0.14 75)` | status icon: in progress |
 | `status-done` | `oklch(0.55 0.16 276)` | `oklch(0.65 0.15 276)` | status icon: done |
 | `status-canceled` | `oklch(0.6 0.01 286)` | `oklch(0.5 0.01 286)` | status icon: canceled |
+| `syntax-keyword` | `oklch(0.5 0.17 330)` | `oklch(0.76 0.13 330)` | code: keywords |
+| `syntax-string` | `oklch(0.5 0.12 155)` | `oklch(0.78 0.13 155)` | code: strings |
+| `syntax-number` | `oklch(0.53 0.13 55)` | `oklch(0.8 0.13 70)` | code: numbers, booleans |
+| `syntax-name` | `oklch(0.5 0.1 210)` | `oklch(0.78 0.1 210)` | code: types; markdown headings in Edit mode |
 
-Accent: one indigo hue. Use it for the primary action, the selected row, focus rings and links. Do not use it for headings, decoration, large fills or every icon. One screen has one accent color. Status colors appear only in small status icons.
+Accent: one indigo hue. Use it for the primary action, the selected row, focus rings and links. Do not use it for headings, decoration, large fills or every icon. One screen has one accent color. Status colors appear only in small status icons. Syntax colors appear only on text in Edit mode and in code blocks, through the `tok-*` classes in `globals.css`.
 
 Neutrals have a slight cool tint (hue 286), so gray surfaces do not look dead. Dark mode is the main design. Check it first, then derive light mode from it.
 
