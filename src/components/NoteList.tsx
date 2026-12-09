@@ -3,7 +3,7 @@ import { listPreview, listTitle, type NoteView } from "../../shared/note";
 import { store, type SortKey, type ViewKind } from "@/lib/store";
 import { ago, formatDate } from "@/lib/hooks";
 import { updateSettings, type Settings } from "@/lib/settings";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";

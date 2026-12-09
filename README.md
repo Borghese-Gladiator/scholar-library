@@ -1,6 +1,6 @@
 # Scholar's Library
 
-An offline-first notes app for two people. See `PRD.md` for the product and `plan.md` for the design.
+An offline-first notes app for two people. See `docs/PRD.md` for the product and `docs/design.md` for the visual design.
 
 ## Run on this machine
 

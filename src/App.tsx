@@ -13,7 +13,6 @@ import { Login } from "@/components/Login";
 import { ConfirmDialog, HistoryDialog, SettingsDialog } from "@/components/Dialogs";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 type Boot = { s: "loading" } | { s: "login"; note?: string } | { s: "ready"; user: User } | { s: "error"; msg: string };
@@ -89,7 +88,7 @@ export default function App() {
     );
 
   return (
-    <TooltipProvider>
+    <>
       <Shell
         onSignOut={async () => {
           for (let i = 0; i < 25 && navigator.onLine && !store.authLost; i++) {
@@ -109,7 +108,7 @@ export default function App() {
         onReauth={() => setBoot({ s: "login", note: "Your session ended. Sign in to sync again. Your notes stay on this device." })}
       />
       <Toaster />
-    </TooltipProvider>
+    </>
   );
 }
 
