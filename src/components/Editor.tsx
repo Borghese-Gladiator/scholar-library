@@ -11,6 +11,7 @@ import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import { toast } from "sonner";
 import { imageRef, linkOnPaste } from "../../shared/text";
 import { saveImage } from "@/lib/images";
+import { htmlToMarkdown } from "@/lib/paste";
 
 const theme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "transparent", color: "var(--foreground)", fontSize: "14px" },
@@ -68,8 +69,10 @@ export function Editor({ text }: { text: Y.Text }) {
               e.preventDefault();
               const sel = v.state.selection.main;
               const clean = plain.replace(/\r\n?/g, "\n");
-              const link = linkOnPaste(v.state.sliceDoc(sel.from, sel.to), clean);
-              const insert = link ?? clean;
+              const insert =
+                linkOnPaste(v.state.sliceDoc(sel.from, sel.to), clean) ??
+                htmlToMarkdown(e.clipboardData?.getData("text/html") ?? "") ??
+                clean;
               v.dispatch({
                 changes: { from: sel.from, to: sel.to, insert },
                 selection: { anchor: sel.from + insert.length },
