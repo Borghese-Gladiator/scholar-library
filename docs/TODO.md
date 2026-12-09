@@ -51,7 +51,7 @@ A poll every 30 seconds gives almost the same result with less code.
 ## Notes
 
 - [x] Convert rich text to markdown on paste. See `docs/PRD.md`, section 4.
-- [ ] Import a Standard Notes export file. See `docs/PRD.md`, section 11.
+- [x] Import a Standard Notes export file. See `docs/PRD.md`, section 11.
 
 ### Markdown
 
