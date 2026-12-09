@@ -1,5 +1,6 @@
 import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
+import { MARK } from "../../shared/tasks";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
@@ -34,6 +35,18 @@ md.core.ruler.push("tasks", (state) => {
     const box = new state.Token("html_inline", "", 0);
     box.content = `<input type="checkbox" data-line="${t[i].map?.[0] ?? 0}" ${m[1] === " " ? "" : "checked"} />`;
     kids.unshift(box);
+    for (let k = 1; k < kids.length; k++) {
+      const kid = kids[k];
+      const p = kid.type === "text" && kid.level === 0 ? MARK.exec(kid.content) : null;
+      if (!p || (k > 1 && !p[1])) continue;
+      const chip = new state.Token("html_inline", "", 0);
+      chip.content = `<span class="sl-pri sl-pri-${p[2]}" title="Priority ${p[2]}">P${p[2]}</span>`;
+      const rest = new state.Token("text", "", 0);
+      rest.content = kid.content.slice(p.index + p[0].length);
+      kid.content = kid.content.slice(0, p.index + p[1].length);
+      kids.splice(k + 1, 0, chip, rest);
+      break;
+    }
   }
 });
 

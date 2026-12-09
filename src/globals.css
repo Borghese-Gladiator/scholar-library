@@ -162,6 +162,10 @@
   .sl-prose ol { @apply my-2 list-decimal pl-5; }
   .sl-prose li:has(> input[type="checkbox"]), .sl-prose li:has(> p > input[type="checkbox"]) { @apply list-none; }
   .sl-prose input[type="checkbox"] { @apply mr-2 size-3.5 align-middle accent-primary; }
+  .sl-prose .sl-pri { @apply rounded-sm border px-1 align-middle text-xs font-medium; }
+  .sl-prose .sl-pri-1 { color: var(--destructive); border-color: var(--destructive); }
+  .sl-prose .sl-pri-2 { color: var(--warning); border-color: var(--warning); }
+  .sl-prose .sl-pri-3 { color: var(--primary); border-color: var(--primary); }
   .sl-prose a { @apply text-primary underline underline-offset-2; }
   .sl-prose blockquote { @apply my-2 border-l-2 border-border pl-3 text-muted-foreground; }
   .sl-prose code { @apply rounded-sm bg-muted px-1 font-mono text-xs; }

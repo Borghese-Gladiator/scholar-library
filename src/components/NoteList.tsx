@@ -1,6 +1,8 @@
-import { ArrowUpDown, Menu, Pin, Plus, Search } from "lucide-react";
-import { listPreview, listTitle, type NoteView } from "../../shared/note";
-import { store, type SortKey, type ViewKind } from "@/lib/store";
+import { Fragment } from "react";
+import { ArrowUpDown, Flag, Menu, Pin, Plus, Search } from "lucide-react";
+import { listPreview, listTitle, stripMd, type NoteView } from "../../shared/note";
+import { hasUrgent, type Priority } from "../../shared/tasks";
+import { store, type PriorityTask, type SortKey, type ViewKind } from "@/lib/store";
 import { ago, formatDate } from "@/lib/hooks";
 import { updateSettings, type Settings } from "@/lib/settings";
 import { cn } from "cn";
@@ -17,6 +19,7 @@ import {
 
 const TITLES: Record<ViewKind, string> = {
   notes: "Notes",
+  priority: "Priority",
   archived: "Archived",
   trash: "Trash",
   shared: "Shared with me",
@@ -24,6 +27,7 @@ const TITLES: Record<ViewKind, string> = {
 
 const EMPTY: Record<ViewKind, string> = {
   notes: "No notes yet.",
+  priority: "No priority tasks. Add !1, !2, or !3 to a task line.",
   archived: "Nothing is archived.",
   trash: "Trash is empty.",
   shared: "Nothing is shared with you.",
@@ -59,9 +63,51 @@ function Row({ v, selected, s, onSelect }: { v: NoteView; selected: boolean; s: 
   );
 }
 
+const FLAG_COLOR: Record<Priority, string> = { 1: "text-destructive", 2: "text-warning", 3: "text-primary" };
+
+function TaskRow({ t, selected, s, onSelect }: { t: PriorityTask; selected: boolean; s: Settings; onSelect: () => void }) {
+  const text = stripMd(t.task.text) || "Untitled task";
+  return (
+    <li
+      className={cn(
+        "relative flex items-start gap-2 border-b px-3 py-2 hover:bg-accent",
+        selected && "bg-accent before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary",
+      )}
+    >
+      <input
+        type="checkbox"
+        aria-label={`Complete ${text}`}
+        className="mt-1 size-3.5 shrink-0 accent-primary"
+        checked={false}
+        onChange={() => store.tick(t.note.id, t.task.line)}
+      />
+      <button type="button" data-note-id={t.note.id} onClick={onSelect} className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+        <span className="truncate text-sm">{text}</span>
+        <span className="truncate text-xs text-muted-foreground">{listTitle(t.note.title, t.note.body, s.titleSource)}</span>
+      </button>
+    </li>
+  );
+}
+
+function sectionsOf(kind: ViewKind, notes: NoteView[]): [string, NoteView[]][] {
+  if (kind === "notes")
+    return [
+      ["Priority", notes.filter((n) => hasUrgent(n.tasks))],
+      ["Pinned", notes.filter((n) => !hasUrgent(n.tasks) && n.pinned)],
+      ["Notes", notes.filter((n) => !hasUrgent(n.tasks) && !n.pinned)],
+    ];
+  if (kind === "archived")
+    return [
+      ["Pinned", notes.filter((n) => n.pinned)],
+      ["Notes", notes.filter((n) => !n.pinned)],
+    ];
+  return [["", notes]];
+}
+
 export function NoteList({
   kind,
   notes,
+  tasks,
   loading,
   selectedId,
   query,
@@ -73,6 +119,7 @@ export function NoteList({
 }: {
   kind: ViewKind;
   notes: NoteView[];
+  tasks: PriorityTask[];
   loading: boolean;
   selectedId: string | null;
   query: string;
@@ -82,9 +129,12 @@ export function NoteList({
   onNew: () => void;
   onMenu: () => void;
 }) {
-  const grouped = (kind === "notes" || kind === "archived") && notes.some((n) => n.pinned) && notes.some((n) => !n.pinned);
-  const pinned = grouped ? notes.filter((n) => n.pinned) : [];
-  const rest = grouped ? notes.filter((n) => !n.pinned) : notes;
+  const sections = sectionsOf(kind, notes).filter(([, list]) => list.length);
+  const levels = ([1, 2, 3] as const)
+    .map((p) => [p, tasks.filter((t) => t.task.priority === p)] as const)
+    .filter(([, list]) => list.length);
+  const empty = kind === "priority" ? tasks.length === 0 : notes.length === 0;
+  const heading = (i: number) => cn("px-3 pb-1 text-xs font-medium text-muted-foreground", i ? "pt-3" : "pt-2");
 
   const rows = (list: NoteView[]) =>
     list.map((v) => <Row key={v.id} v={v} s={s} selected={v.id === selectedId} onSelect={() => onSelect(v.id)} />);
@@ -96,21 +146,23 @@ export function NoteList({
           <Menu className="size-4" strokeWidth={1.5} />
         </Button>
         <h2 className="flex-1 truncate text-sm font-semibold">{TITLES[kind]}</h2>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Sort notes">
-              <ArrowUpDown className="size-4" strokeWidth={1.5} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuRadioGroup value={s.sort} onValueChange={(v) => updateSettings({ sort: v as SortKey })}>
-              <DropdownMenuRadioItem value="edited">Date edited</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="created">Date created</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="title">Title</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {kind !== "shared" && kind !== "trash" && (
+        {kind !== "priority" && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Sort notes">
+                <ArrowUpDown className="size-4" strokeWidth={1.5} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={s.sort} onValueChange={(v) => updateSettings({ sort: v as SortKey })}>
+                <DropdownMenuRadioItem value="edited">Date edited</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="created">Date created</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="title">Title</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {(kind === "notes" || kind === "archived") && (
           <Button size="sm" onClick={onNew} aria-label="New note">
             <Plus className="size-4" strokeWidth={1.5} />
             New
@@ -135,22 +187,44 @@ export function NoteList({
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
-        ) : notes.length === 0 ? (
+        ) : empty ? (
           <div className="flex flex-col items-start gap-3 p-4">
-            <p className="text-muted-foreground">{query ? "No notes match your search." : EMPTY[kind]}</p>
+            <p className="text-muted-foreground">
+              {query ? `No ${kind === "priority" ? "tasks" : "notes"} match your search.` : EMPTY[kind]}
+            </p>
             {kind === "notes" && !query && (
               <Button size="sm" onClick={onNew}>
                 Write your first note
               </Button>
             )}
           </div>
+        ) : kind === "priority" ? (
+          levels.map(([p, list], i) => (
+            <Fragment key={p}>
+              <h3 className={cn(heading(i), "flex items-center gap-1.5")}>
+                <Flag aria-hidden className={cn("size-3.5", FLAG_COLOR[p])} strokeWidth={1.5} />
+                Priority {p}
+              </h3>
+              <ul>
+                {list.map((t) => (
+                  <TaskRow
+                    key={`${t.note.id}:${t.task.line}`}
+                    t={t}
+                    s={s}
+                    selected={t.note.id === selectedId}
+                    onSelect={() => onSelect(t.note.id)}
+                  />
+                ))}
+              </ul>
+            </Fragment>
+          ))
         ) : (
-          <>
-            {grouped && <h3 className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">Pinned</h3>}
-            <ul>{rows(pinned)}</ul>
-            {grouped && <h3 className="px-3 pb-1 pt-3 text-xs font-medium text-muted-foreground">Notes</h3>}
-            <ul>{rows(rest)}</ul>
-          </>
+          sections.map(([label, list], i) => (
+            <Fragment key={label}>
+              {sections.length > 1 && <h3 className={heading(i)}>{label}</h3>}
+              <ul>{rows(list)}</ul>
+            </Fragment>
+          ))
         )}
       </div>
     </div>
