@@ -24,6 +24,9 @@ export interface User {
 
 export type ViewKind = "notes" | "archived" | "trash" | "shared";
 export type SortKey = "edited" | "created" | "title";
+export type SearchScope = "view" | "archived" | "all";
+
+export const placeOf = (v: NoteView): ViewKind => (v.trashed ? "trash" : v.archived ? "archived" : "notes");
 export type Status = "saved" | "syncing" | "synced" | "auth";
 
 interface Entry {
@@ -355,18 +358,18 @@ class Store {
     return this.owners[v.ownerId] ?? "Someone";
   }
 
-  select(kind: ViewKind, query: string, sort: SortKey, source: TitleSource): NoteView[] {
+  select(kind: ViewKind, query: string, sort: SortKey, source: TitleSource, scope: SearchScope = "view"): NoteView[] {
     const src = kind === "shared" ? this.shared : this.own;
     const q = query.trim().toLowerCase();
+    const wide = q ? scope : "view";
     const out: NoteView[] = [];
     for (const e of src.values()) {
       const v = this.view(e);
       if (v.purged) continue;
+      const place = placeOf(v);
       const ok =
-        kind === "notes" ? !v.archived && !v.trashed :
-        kind === "archived" ? v.archived && !v.trashed :
-        kind === "trash" ? v.trashed :
-        !v.trashed;
+        kind === "shared" ? !v.trashed :
+        place === kind || wide === "all" || (wide === "archived" && place !== "trash");
       if (!ok) continue;
       if (q && !this.hay(e).includes(q)) continue;
       out.push(v);

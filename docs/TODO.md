@@ -82,13 +82,13 @@ Not planned until a note needs it: math, Mermaid diagrams, and callouts (`> [!NO
 
 ### Search
 
-- [ ] Let one search cover Notes, Archived, and Trash.
+- [x] Let one search cover Notes, Archived, and Trash.
   - Add a scope menu next to the search box in `src/components/NoteList.tsx`. Use a `DropdownMenuRadioGroup`, as the sort menu does.
   - The options are "This view" (the default), "Notes and Archived", and "Notes, Archived, and Trash". "Shared with me" stays separate.
   - Pass the scope to `store.select` in `src/lib/store.ts`. Use it only when the query is not empty.
   - Show an "Archived" or "Trash" tag on each result that is not in the current view.
   - Keep the scope in the device settings. It does not sync.
-- [ ] Add a Playwright test: archive a note, search with "Notes and Archived", and open the result.
+- [x] Add a Playwright test: archive a note, search with "Notes and Archived", and open the result.
 
 ### Export and backup
 

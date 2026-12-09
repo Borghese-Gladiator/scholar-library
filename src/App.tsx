@@ -157,7 +157,7 @@ function Shell({ onSignOut, onReauth }: { onSignOut: () => void; onReauth: () =>
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const notes = store.select(kind, query, s.sort, s.titleSource);
+  const notes = store.select(kind, query, s.sort, s.titleSource, s.searchScope);
   const current = selected && notes.some((n) => n.id === selected) ? selected : null;
   const desktopId = current ?? (notes[0]?.id ?? null);
   const detailId = mobileDetail ? current : desktopId;
