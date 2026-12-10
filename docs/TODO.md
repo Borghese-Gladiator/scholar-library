@@ -8,6 +8,7 @@ Values that the owner must set. `.env.example` lists each environment variable w
 - [ ] `VAPID_PRIVATE_KEY`: set it in Vercel > Project Settings > Environment Variables. Copy the private key from the same `npx web-push generate-vapid-keys` run.
 - [ ] `VAPID_SUBJECT`: set it in Vercel > Project Settings > Environment Variables. Use `mailto:` and your email address, for example `mailto:you@example.com`.
 - [ ] `CRON_SECRET`: make sure that the value in Vercel > Project Settings > Environment Variables has 16 or more characters, because the Vercel Schedule sends it. To make one, run `openssl rand -hex 32`.
+- [ ] After the VAPID keys are set, turn on "Notifications on this device" in Settings on each phone and laptop. On iPhone and iPad, add the app to the Home Screen first. Then add a task that is due in a few minutes, close the app, and check that one reminder comes.
 
 ## Todoist project view
 
@@ -211,19 +212,19 @@ A task with a due time gets a reminder at that time. A task with only a date get
 
 When the app is open:
 
-- [ ] Set a timer for the next reminder. At that time, call `registration.showNotification`. This reminder comes at the exact time.
-- [ ] Give the local notification and the push notification the same `tag`: the note ID and the due time. Then the second notification replaces the first, and the user sees only one.
+- [x] Set a timer for the next reminder. At that time, call `registration.showNotification`. This reminder comes at the exact time.
+- [x] Give the local notification and the push notification the same `tag`: the note ID and the due time. Then the second notification replaces the first, and the user sees only one.
 
 When the app is closed, use Web Push:
 
 - [ ] Make a pair of VAPID (Voluntary Application Server Identification) keys. Put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` in Vercel environment variables. Do not put them in the code. The server reads them now. See "Setup".
-- [ ] Add a "Notifications on this device" switch to Settings. The browser shows the permission prompt only after a click.
+- [x] Add a "Notifications on this device" switch to Settings. The browser shows the permission prompt only after a click.
   - Subscribe with `pushManager.subscribe`. Send the subscription and the time zone of the device to `POST /api/push/subscribe`.
   - Call the route again on each app start, because the user can travel and the subscription can change.
   - When the user turns the switch off, delete the subscription.
   - On iOS, push works only after the user adds the app to the Home Screen, on iOS 16.4 or later. Show this hint on iOS.
-- [ ] Add a push handler to the service worker. `vite-plugin-pwa` makes the worker. Add `workbox.importScripts: ["push-sw.js"]` in `vite.config.ts`, and put the handler in `public/push-sw.js`. Handle `push` and `notificationclick`.
-- [ ] A click on a notification opens `/?note=<id>`. Make `src/App.tsx` select that note.
+- [x] Add a push handler to the service worker. `vite-plugin-pwa` makes the worker. Add `workbox.importScripts: ["push-sw.js"]` in `vite.config.ts`, and put the handler in `public/push-sw.js`. Handle `push` and `notificationclick`.
+- [x] A click on a notification opens `/?note=<id>`. Make `src/App.tsx` select that note.
 - [x] Keep the time zone in a `tz` column on `users`. When the time zone changes, find the reminders again for all notes of that user. Skip a user with no time zone.
 - [x] Find the reminders on the server, in `postChanges` in `server/app.ts`. After the loop, do these steps one time for each note in the batch:
   - Build the note from its changes with `shared/note.ts`. Parse it with `shared/tasks.ts`.

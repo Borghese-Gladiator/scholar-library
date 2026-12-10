@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/hooks";
 import { updateSettings, useSettings } from "@/lib/settings";
 import { exportAll, importFile } from "@/lib/backup";
 import { changePassword } from "@/lib/api";
+import { BLOCKED, IOS_HINT, disablePush, enablePush, iosHint, permission } from "@/lib/push";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -114,6 +115,45 @@ function ChangePassword() {
   );
 }
 
+function Notifications() {
+  const s = useSettings();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const ios = iosHint();
+
+  useEffect(() => {
+    void permission().then((p) => p === "denied" && setMsg(BLOCKED));
+  }, []);
+  return (
+    <div>
+      <Row label="Notifications on this device" hint="A task with a due time sends a reminder at that time.">
+        <Switch
+          aria-label="Notifications on this device"
+          checked={s.notify}
+          disabled={busy}
+          onCheckedChange={async (on) => {
+            setBusy(true);
+            setMsg(null);
+            if (on) setMsg(await enablePush(true));
+            else await disablePush();
+            setBusy(false);
+          }}
+        />
+      </Row>
+      {(ios || msg) && (
+        <div className="flex flex-col gap-1 pb-2">
+          {ios && <p className="text-xs text-muted-foreground">{IOS_HINT}</p>}
+          {msg && (
+            <p role="alert" className="text-xs text-destructive">
+              {msg}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SettingsDialog({ open, onClose, onSignOutAll }: { open: boolean; onClose: () => void; onSignOutAll: () => void }) {
   const s = useSettings();
   const [confirmAll, setConfirmAll] = useState(false);
@@ -165,6 +205,7 @@ export function SettingsDialog({ open, onClose, onSignOutAll }: { open: boolean;
               </SelectContent>
             </Select>
           </Row>
+          <Notifications />
           <Row label="Backup" hint="A zip of your notes and images. Import adds new notes from a zip or a decrypted Standard Notes backup.">
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => void exportAll()}>

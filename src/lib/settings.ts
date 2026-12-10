@@ -13,6 +13,8 @@ export interface Settings {
   taskPriority: "any" | "1" | "2" | "3";
   taskLabel: string;
   taskStatus: "open" | "done";
+  notify: boolean;
+  pushEndpoint: string;
 }
 
 const DEFAULTS: Settings = {
@@ -26,6 +28,8 @@ const DEFAULTS: Settings = {
   taskPriority: "any",
   taskLabel: "",
   taskStatus: "open",
+  notify: false,
+  pushEndpoint: "",
 };
 
 const KEY = "folio:settings";
@@ -44,6 +48,8 @@ export function applyTheme(t: Settings["theme"]) {
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
 }
+
+export const getSettings = () => current;
 
 export function updateSettings(patch: Partial<Settings>) {
   current = { ...current, ...patch };

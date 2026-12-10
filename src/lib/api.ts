@@ -26,6 +26,8 @@ export const api = {
   getBlob: (hash: string) => req(`/api/blobs/${hash}`).then((r) => r.blob()),
   logout: () => fetch("/api/logout", { method: "POST" }),
   logoutAll: () => req("/api/logout-all", { method: "POST" }),
+  pushSubscribe: (subscription: PushSubscription, tz: string) => req("/api/push/subscribe", jsonInit("POST", { subscription, tz })),
+  pushUnsubscribe: (endpoint: string) => req("/api/push/unsubscribe", jsonInit("POST", { endpoint })),
 };
 
 const serverError = async (r: Response, fallback: string) =>
