@@ -5,6 +5,7 @@ import { taskChips } from "../../shared/tasks";
 import { store } from "@/lib/store";
 import { allTasks, dueToday, today, upcoming, type TaskRow, type TaskViewKind } from "@/lib/tasks";
 import { useStoreVersion } from "@/lib/hooks";
+import { retryTodoist, todoist } from "@/lib/sync";
 import { updateSettings, useSettings, type Settings } from "@/lib/settings";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -287,7 +288,50 @@ function Calendar({ onMenu, onOpen }: ViewProps) {
   );
 }
 
-const VIEWS = { today: Today, upcoming: Upcoming, calendar: Calendar };
+function Todoist({ onMenu }: ViewProps) {
+  const { status, tasks } = todoist;
+  return (
+    <>
+      <Header title="Todoist" onMenu={onMenu} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {status === "loading" ? (
+          <p className="p-4 text-muted-foreground" aria-busy>
+            Loading tasks…
+          </p>
+        ) : status === "off" ? (
+          <p className="p-4 text-muted-foreground">Todoist is not set up.</p>
+        ) : status === "error" ? (
+          <div role="alert" className="flex flex-col items-start gap-3 p-4">
+            <p className="text-muted-foreground">Could not load the Todoist tasks.</p>
+            <Button size="sm" variant="outline" onClick={retryTodoist}>
+              Retry
+            </Button>
+          </div>
+        ) : tasks.length === 0 ? (
+          <p className="p-4 text-muted-foreground">No tasks in this Todoist project.</p>
+        ) : (
+          <ul aria-label="Todoist tasks">
+            {tasks.map((t) => (
+              <li key={t.id} className="flex h-8 items-center gap-1.5 border-b px-3">
+                <span className="truncate text-sm">{t.content}</span>
+                <span className="flex shrink-0 items-center">
+                  {t.due && <span className="sl-chip">{t.due.date.replace("T", " ").slice(0, 16)}</span>}
+                  {t.labels.map((l) => (
+                    <span key={l} className="sl-chip">
+                      #{l}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
+
+const VIEWS = { today: Today, upcoming: Upcoming, calendar: Calendar, todoist: Todoist };
 
 export function TasksView({ kind, ...props }: ViewProps & { kind: TaskViewKind }) {
   useStoreVersion();

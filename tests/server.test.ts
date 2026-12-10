@@ -289,3 +289,61 @@ describe("reminders", () => {
     expect(await (await key()).json()).toEqual({ key: "BKey" });
   });
 });
+
+describe("todoist", () => {
+  const task = (id: string) => ({ id, content: `Task ${id}`, description: "", priority: 1, due: { date: "2026-12-15" }, labels: ["home"], child_order: 1 });
+
+  it("reads every page with the token on the server", async () => {
+    const s = await makeServer();
+    const a = s.api(await s.loginAs("a@x.io"));
+    const calls: { url: string; auth: string | null }[] = [];
+    const pages = [
+      { results: [task("1"), task("2")], next_cursor: "c2" },
+      { results: [task("3")], next_cursor: null },
+    ];
+    s.ctx.todoistToken = "tok-secret";
+    s.ctx.todoistProjectId = "proj-9";
+    s.ctx.fetch = (async (url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), auth: new Headers(init?.headers).get("authorization") });
+      return Response.json(pages[calls.length - 1]);
+    }) as typeof fetch;
+    const r = await a.raw("/api/todoist");
+    const text = await r.text();
+    expect(r.status).toBe(200);
+    expect(JSON.parse(text).tasks.map((t: any) => t.id)).toEqual(["1", "2", "3"]);
+    expect(JSON.parse(text).tasks[0]).toEqual({ id: "1", content: "Task 1", description: "", priority: 1, due: { date: "2026-12-15" }, labels: ["home"] });
+    expect(text).not.toContain("tok-secret");
+    expect(calls.map((c) => c.auth)).toEqual(["Bearer tok-secret", "Bearer tok-secret"]);
+    const q = calls.map((c) => new URL(c.url).searchParams);
+    expect(q.map((p) => [p.get("project_id"), p.get("limit"), p.get("cursor")])).toEqual([
+      ["proj-9", "200", null],
+      ["proj-9", "200", "c2"],
+    ]);
+  });
+
+  it.each([
+    ["", "proj-9"],
+    ["TODO_TODOIST_TOKEN", "proj-9"],
+    ["tok", ""],
+    ["tok", "TODO_TODOIST_PROJECT_ID"],
+  ])("returns 503 for token %j and project %j", async (token, project) => {
+    const s = await makeServer();
+    const a = s.api(await s.loginAs("a@x.io"));
+    s.ctx.todoistToken = token;
+    s.ctx.todoistProjectId = project;
+    s.ctx.fetch = (async () => Response.json({ results: [], next_cursor: null })) as typeof fetch;
+    const r = await a.raw("/api/todoist");
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: "Todoist is not set up." });
+  });
+
+  it("returns 401 with no session and 502 when Todoist fails", async () => {
+    const s = await makeServer();
+    const a = s.api(await s.loginAs("a@x.io"));
+    s.ctx.todoistToken = "tok";
+    s.ctx.todoistProjectId = "proj-9";
+    s.ctx.fetch = (async () => new Response("down", { status: 500 })) as typeof fetch;
+    expect((await s.call("/api/todoist")).status).toBe(401);
+    expect((await a.raw("/api/todoist")).status).toBe(502);
+  });
+});

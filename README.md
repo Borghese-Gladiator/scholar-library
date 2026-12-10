@@ -28,7 +28,11 @@ npx playwright test
    - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: the key pair for Web Push. To make them, run `npx web-push generate-vapid-keys`.
    - `VAPID_SUBJECT`: a contact for the push services, for example `mailto:you@example.com`.
 
+   - `TODOIST_TOKEN`: the Todoist API token for the Tasks > Todoist view. To get it, open Todoist > Settings > Integrations > Developer and copy the API token. The token stays on the server.
+
    When a VAPID variable is empty or starts with `TODO_`, the app sends no push reminders, and `GET /api/push/key` returns 503.
+
+   The Todoist view shows the tasks of one project. Put the project ID in the `TODOIST_PROJECT_ID` constant in `server/app.ts`. When `TODOIST_TOKEN` or `TODOIST_PROJECT_ID` is empty or starts with `TODO_`, `GET /api/todoist` returns 503 and the view shows "Todoist is not set up."
 4. Make the tables and the two accounts. Run these on your machine with the same `DATABASE_URL`:
 
 ```sh

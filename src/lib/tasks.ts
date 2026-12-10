@@ -3,7 +3,7 @@ import { compareTasks, localNow, parseTasks, type Task } from "../../shared/task
 import { addDays } from "../../shared/text";
 import { placeOf, store } from "./store";
 
-export const TASK_VIEWS = ["today", "upcoming", "calendar"] as const;
+export const TASK_VIEWS = ["today", "upcoming", "calendar", "todoist"] as const;
 export type TaskViewKind = (typeof TASK_VIEWS)[number];
 export const isTaskView = (k: string): k is TaskViewKind => (TASK_VIEWS as readonly string[]).includes(k);
 export type TaskRow = Task & { noteId: string; note: string };

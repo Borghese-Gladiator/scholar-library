@@ -82,6 +82,35 @@ export async function syncNow() {
   }
 }
 
+export type TodoistTask = {
+  id: string;
+  content: string;
+  description: string;
+  priority: number;
+  due: { date: string; string?: string } | null;
+  labels: string[];
+};
+
+export let todoist: { status: "loading" | "ready" | "off" | "error"; tasks: TodoistTask[] } = { status: "loading", tasks: [] };
+
+export async function pullTodoist() {
+  try {
+    const r = await fetch("/api/todoist", { credentials: "same-origin" });
+    if (r.status === 503) todoist = { status: "off", tasks: [] };
+    else if (!r.ok) todoist = { ...todoist, status: "error" };
+    else todoist = { status: "ready", tasks: (await r.json()).tasks };
+  } catch {
+    todoist = { ...todoist, status: "error" };
+  }
+  store.bump();
+}
+
+export function retryTodoist() {
+  todoist = { ...todoist, status: "loading" };
+  store.bump();
+  void pullTodoist();
+}
+
 let kickTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function startSync() {
@@ -89,8 +118,12 @@ export function startSync() {
     clearTimeout(kickTimer);
     kickTimer = setTimeout(() => void syncNow(), 300);
   };
-  window.addEventListener("online", () => void syncNow());
-  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void syncNow());
-  setInterval(() => document.visibilityState === "visible" && void syncNow(), 30_000);
-  void syncNow();
+  const poll = () => {
+    void syncNow();
+    void pullTodoist();
+  };
+  window.addEventListener("online", poll);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && poll());
+  setInterval(() => document.visibilityState === "visible" && poll(), 25_000);
+  poll();
 }
