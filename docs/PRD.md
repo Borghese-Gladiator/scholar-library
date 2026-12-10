@@ -182,6 +182,7 @@ This is the core of the product.
 
 1. Which Vercel account owns the deploy? See the open item in `plan.md`.
 2. Do we keep all revisions? The plan assumes: yes.
-3. Should the app import a Standard Notes export file? This is in the TODO.
 
 Decided: two fixed accounts with email and password. Postgres on Vercel. Rich text pastes as markdown. Permanent delete keeps data for 30 days.
+
+Decided: "Import notes" in Settings reads a decrypted Standard Notes backup file (`.txt` or `.json`), or a zip that holds one. Each note becomes a new note, with its title, text, pinned, archived and trashed state. A Super note keeps only its text, with one line for each paragraph. The import skips tags and other items that are not notes. An encrypted backup gives an error that tells the user to export a decrypted backup.

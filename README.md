@@ -47,4 +47,4 @@ Neon can restore the database to an earlier time only inside its restore window:
 
 The default window on a paid plan is 1 day. To get a longer window, change it in the Neon project settings.
 
-Each device keeps a full copy of the notes. To keep a backup outside the server, open Settings and click "Export all notes". The zip holds a markdown file for each note and the images. To get the notes back, click "Import notes" and select the zip. The app has no scheduled server backup now.
+Each device keeps a full copy of the notes. To keep a backup outside the server, open Settings and click "Export all notes". The zip holds a markdown file for each note and the images. To get the notes back, click "Import notes" and select the zip. To move notes from Standard Notes, export a decrypted backup there, then select that file in "Import notes". The app has no scheduled server backup now.

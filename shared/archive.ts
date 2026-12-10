@@ -1,5 +1,6 @@
-import { strToU8, unzipSync, zipSync, type Zippable } from "fflate";
+import { strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from "fflate";
 import { listTitle } from "./note";
+import { backupItems, parseStandardNotes } from "./standard-notes";
 import { sha256, sniffImageType } from "./text";
 
 export interface ArchiveNote {
@@ -98,7 +99,18 @@ export async function importZip(bytes: Uint8Array): Promise<{ notes: ImportedNot
   const notes: ImportedNote[] = [];
   const images: ArchiveImage[] = [];
   const utf8 = new TextDecoder("utf-8", { fatal: true });
-  for (const [path, data] of Object.entries(unzipSync(bytes))) {
+  let files: Unzipped;
+  try {
+    files = unzipSync(bytes);
+  } catch {
+    throw new Error("Could not read the zip file.");
+  }
+  for (const [path, data] of Object.entries(files)) {
+    if (/\.(json|txt)$/i.test(path)) {
+      const text = new TextDecoder().decode(data);
+      if (backupItems(text)) notes.push(...parseStandardNotes(text));
+      continue;
+    }
     const img = IMAGE_PATH.exec(path);
     if (img) {
       const type = sniffImageType(data);

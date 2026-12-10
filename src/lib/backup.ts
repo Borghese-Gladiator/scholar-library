@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { exportZip, importZip, type ArchiveImage, type ImportedNote } from "../../shared/archive";
+import { parseStandardNotes } from "../../shared/standard-notes";
 import { imageBlob, saveImage } from "./images";
 import { store } from "./store";
 import { syncNow } from "./sync";
@@ -41,12 +42,20 @@ export async function importNotes(notes: ImportedNote[], images: ArchiveImage[])
   return notes.length;
 }
 
-export async function importZipFile(file: File) {
+export async function importFile(file: File) {
+  let parsed: { notes: ImportedNote[]; images: ArchiveImage[] };
   try {
-    const { notes, images } = await importZip(new Uint8Array(await file.arrayBuffer()));
-    const n = await importNotes(notes, images);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+    parsed = zip ? await importZip(bytes) : { notes: parseStandardNotes(new TextDecoder().decode(bytes)), images: [] };
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "Could not read the file.");
+    return;
+  }
+  try {
+    const n = await importNotes(parsed.notes, parsed.images);
     toast(n === 1 ? "Imported 1 note." : `Imported ${n} notes.`);
   } catch {
-    toast.error("Could not read the zip file.");
+    toast.error("Could not save the notes. Try again.");
   }
 }
