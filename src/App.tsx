@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { api, whoami } from "@/lib/api";
 import { exportAll } from "@/lib/backup";
 import { startSync, syncNow } from "@/lib/sync";
-import { store, type User, type ViewKind } from "@/lib/store";
+import { placeOf, store, type User, type ViewKind } from "@/lib/store";
 import { isTaskView, type TaskRow, type TaskViewKind } from "@/lib/tasks";
 import { focusTitleFor, useStoreVersion } from "@/lib/hooks";
-import { updateSettings, useSettings } from "@/lib/settings";
+import { getSettings, updateSettings, useSettings } from "@/lib/settings";
+import { enablePush, planReminders } from "@/lib/push";
 import { Sidebar } from "@/components/Sidebar";
 import { NoteList } from "@/components/NoteList";
 import { NotePane } from "@/components/NotePane";
@@ -22,8 +23,25 @@ type Boot = { s: "loading" } | { s: "login"; note?: string } | { s: "ready"; use
 
 let started = false;
 
+const urlNote = (() => {
+  const url = new URL(location.href);
+  const id = url.searchParams.get("note");
+  if (id) {
+    url.searchParams.delete("note");
+    history.replaceState(history.state, "", url);
+  }
+  return id;
+})();
+
+function startNote() {
+  const v = store.viewById(urlNote);
+  if (!v || v.purged) return null;
+  return { id: v.id, kind: store.own.has(v.id) ? placeOf(v) : ("shared" as const) };
+}
+
 async function open(user: User) {
   await store.init(user);
+  if (getSettings().notify) void enablePush(false);
   if (!started) {
     started = true;
     startSync();
@@ -128,12 +146,14 @@ export default function App() {
 }
 
 function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; onSignOutAll: () => void; onReauth: () => void }) {
-  useStoreVersion();
+  const version = useStoreVersion();
   const s = useSettings();
-  const [kind, setKind] = useState<ViewKind | TaskViewKind>("notes");
+  const [kind, setKind] = useState<ViewKind | TaskViewKind>(() => startNote()?.kind ?? "notes");
   const [query, setQuery] = useState("");
   const [jump, setJump] = useState<{ id: string; line: number } | null>(null);
   const [selected, setSelectedRaw] = useState<string | null>(() => {
+    const start = startNote();
+    if (start) return start.id;
     try {
       return sessionStorage.getItem("folio:selected");
     } catch {
@@ -155,13 +175,15 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
   const [history, setHistory] = useState<string | null>(null);
   const [purge, setPurge] = useState<null | "one" | "all">(null);
   const [palette, setPalette] = useState(false);
-  const [mobileDetail, setMobileDetail] = useState(false);
+  const [mobileDetail, setMobileDetail] = useState(() => !!startNote());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const t = setTimeout(() => setLoading(false), 0);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => (s.notify ? planReminders() : undefined), [version, s.notify]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

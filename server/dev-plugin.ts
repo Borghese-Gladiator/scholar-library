@@ -23,7 +23,9 @@ export function libraryApi(): Plugin {
         u.name,
         hash,
       ]);
-    return { db, secret: "dev-only-secret-not-for-production", cronSecret: "dev" };
+    const { default: webpush } = await import("web-push");
+    const vapidPublicKey = webpush.generateVAPIDKeys().publicKey;
+    return { db, secret: "dev-only-secret-not-for-production", cronSecret: "dev", vapidPublicKey };
   };
 
   const middleware: Connect.NextHandleFunction = async (nodeReq, nodeRes, next) => {
