@@ -1,5 +1,14 @@
 # Scholar's Library: TODO
 
+## Setup
+
+Values that the owner must set. `.env.example` lists each environment variable with a `TODO_` placeholder.
+
+- [ ] `VAPID_PUBLIC_KEY`: set it in Vercel > Project Settings > Environment Variables. To get it, run `npx web-push generate-vapid-keys` and copy the public key.
+- [ ] `VAPID_PRIVATE_KEY`: set it in Vercel > Project Settings > Environment Variables. Copy the private key from the same `npx web-push generate-vapid-keys` run.
+- [ ] `VAPID_SUBJECT`: set it in Vercel > Project Settings > Environment Variables. Use `mailto:` and your email address, for example `mailto:you@example.com`.
+- [ ] `CRON_SECRET`: make sure that the value in Vercel > Project Settings > Environment Variables has 16 or more characters, because the Vercel Schedule sends it. To make one, run `openssl rand -hex 32`.
+
 ## Todoist project view
 
 Show the tasks of one Todoist project in the app. The list updates in 30 seconds or less. Version 1 is read only.
@@ -207,7 +216,7 @@ When the app is open:
 
 When the app is closed, use Web Push:
 
-- [ ] Make a pair of VAPID (Voluntary Application Server Identification) keys. Put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` in Vercel environment variables. Do not put them in the code.
+- [ ] Make a pair of VAPID (Voluntary Application Server Identification) keys. Put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` in Vercel environment variables. Do not put them in the code. The server reads them now. See "Setup".
 - [ ] Add a "Notifications on this device" switch to Settings. The browser shows the permission prompt only after a click.
   - Subscribe with `pushManager.subscribe`. Send the subscription and the time zone of the device to `POST /api/push/subscribe`.
   - Call the route again on each app start, because the user can travel and the subscription can change.
@@ -215,17 +224,17 @@ When the app is closed, use Web Push:
   - On iOS, push works only after the user adds the app to the Home Screen, on iOS 16.4 or later. Show this hint on iOS.
 - [ ] Add a push handler to the service worker. `vite-plugin-pwa` makes the worker. Add `workbox.importScripts: ["push-sw.js"]` in `vite.config.ts`, and put the handler in `public/push-sw.js`. Handle `push` and `notificationclick`.
 - [ ] A click on a notification opens `/?note=<id>`. Make `src/App.tsx` select that note.
-- [ ] Keep the time zone in a `tz` column on `users`. When the time zone changes, find the reminders again for all notes of that user. Skip a user with no time zone.
-- [ ] Find the reminders on the server, in `postChanges` in `server/app.ts`. After the loop, do these steps one time for each note in the batch:
+- [x] Keep the time zone in a `tz` column on `users`. When the time zone changes, find the reminders again for all notes of that user. Skip a user with no time zone.
+- [x] Find the reminders on the server, in `postChanges` in `server/app.ts`. After the loop, do these steps one time for each note in the batch:
   - Build the note from its changes with `shared/note.ts`. Parse it with `shared/tasks.ts`.
   - Delete the unsent rows for that note in a `reminders` table. Add one row for each open task that has a due time later than now.
   - The browser does not send reminders to the server. Because of this, a device with old data cannot write an old list over a new one.
   - Known limit: the server builds the full note again on each change. If a note becomes slow, store a snapshot.
-- [ ] Add `/api/cron/remind`. Protect it with `CRON_SECRET`, as `/api/cron/purge` does.
+- [x] Add `/api/cron/remind`. Protect it with `CRON_SECRET`, as `/api/cron/purge` does.
   - Mark the due rows as sent and return them in one `update ... returning` statement. Then send them with the `web-push` package. If Vercel runs the route two times, no reminder goes out two times.
   - When the push service returns 404 or 410, delete that subscription.
-- [ ] Run `/api/cron/remind` every 15 minutes with a Vercel Schedule. On Hobby, a legacy cron job runs one time each day at most, so it is not sufficient.
-- [ ] Add tests in `tests/server.test.ts`: a timed task makes a row, an edit replaces the row, a tick deletes the row, and the cron sends each row one time. Use a fake sender.
+- [x] Run `/api/cron/remind` every 15 minutes with a Vercel Schedule. On Hobby, a legacy cron job runs one time each day at most, so it is not sufficient.
+- [x] Add tests in `tests/server.test.ts`: a timed task makes a row, an edit replaces the row, a tick deletes the row, and the cron sends each row one time. Use a fake sender.
 
 Limits on the Vercel Hobby plan:
 

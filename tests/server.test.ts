@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { purgeSweep } from "../server/app";
+import { purgeSweep, type PushPayload } from "../server/app";
 import { Device, makeServer } from "./helpers";
 
 describe("server", () => {
@@ -184,5 +184,108 @@ describe("purge", () => {
     const s = await makeServer();
     expect((await s.call("/api/cron/purge")).status).toBe(401);
     expect((await s.call("/api/cron/purge", { headers: { authorization: "Bearer cron" } })).status).toBe(200);
+  });
+});
+
+describe("reminders", () => {
+  const setup = async () => {
+    let t = Date.parse("2026-12-01T00:00:00Z");
+    const s = await makeServer(() => new Date(t));
+    const a = s.api(await s.loginAs("a@x.io"));
+    const subscribe = (tz: string, n = 1) =>
+      a.raw("/api/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify({ subscription: { endpoint: `https://push.example/${n}`, keys: { p256dh: "p", auth: "k" } }, tz }),
+      });
+    const unsent = async (note = "n1") =>
+      (await s.db.query("select due_at, tag from reminders where note_id = $1 and sent_at is null", [note])).map((r: any) => ({
+        due: new Date(r.due_at).toISOString(),
+        tag: r.tag,
+      }));
+    const cron = () => s.call("/api/cron/remind", { headers: { authorization: "Bearer cron" } });
+    return { s, a, subscribe, unsent, cron, at: (iso: string) => void (t = Date.parse(iso)) };
+  };
+
+  it("makes a row for a timed task, replaces it on an edit, and deletes it on a tick", async () => {
+    const { a, subscribe, unsent } = await setup();
+    expect((await subscribe("America/New_York")).status).toBe(200);
+    const d = new Device("A", "n1");
+    d.setBody("Rent\n- [ ] Pay rent @2026-12-15 09:00\n- [ ] Call bank @2026-12-15\n- [ ] Old @2026-11-30 09:00");
+    await a.post(d.take());
+    expect(await unsent()).toEqual([{ due: "2026-12-15T14:00:00.000Z", tag: "n1@2026-12-15 09:00" }]);
+    d.setBody("Rent\n- [ ] Pay rent @2026-12-15 10:00");
+    await a.post(d.take());
+    expect(await unsent()).toEqual([{ due: "2026-12-15T15:00:00.000Z", tag: "n1@2026-12-15 10:00" }]);
+    d.setBody("Rent\n- [x] Pay rent @2026-12-15 10:00");
+    await a.post(d.take());
+    expect(await unsent()).toEqual([]);
+  });
+
+  it("makes no row for an archived note or a user with no tz", async () => {
+    const { s, a, subscribe, unsent } = await setup();
+    const d = new Device("A", "n1");
+    d.setBody("- [ ] Pay rent @2026-12-15 09:00");
+    await a.post(d.take());
+    expect(await unsent()).toEqual([]);
+    await subscribe("America/New_York");
+    expect(await unsent()).toHaveLength(1);
+    const arch = new Device("A", "n2");
+    arch.setBody("- [ ] Pay rent @2026-12-15 09:00");
+    arch.flag("archived", true);
+    await a.post(arch.take());
+    expect(await unsent("n2")).toEqual([]);
+    expect((await subscribe("Mars/Base")).status).toBe(400);
+    const bad = await a.raw("/api/push/subscribe", {
+      method: "POST",
+      body: JSON.stringify({ subscription: { endpoint: "http://push.example/1", keys: { p256dh: "p", auth: "k" } }, tz: "UTC" }),
+    });
+    expect(bad.status).toBe(400);
+    expect((await s.db.query("select count(*)::int as n from push_subscriptions"))[0].n).toBe(1);
+  });
+
+  it("finds the reminders again when the tz changes", async () => {
+    const { a, subscribe, unsent } = await setup();
+    await subscribe("America/New_York");
+    const d = new Device("A", "n1");
+    d.setBody("- [ ] Pay rent @2026-12-15 09:00");
+    await a.post(d.take());
+    await subscribe("Europe/London");
+    expect(await unsent()).toEqual([{ due: "2026-12-15T09:00:00.000Z", tag: "n1@2026-12-15 09:00" }]);
+  });
+
+  it("sends each due row one time to each subscription and drops a gone subscription", async () => {
+    const { s, a, subscribe, cron, at } = await setup();
+    await subscribe("America/New_York", 1);
+    await subscribe("America/New_York", 2);
+    await subscribe("America/New_York", 3);
+    const d = new Device("A", "n1");
+    d.setTitle("Bills");
+    d.setBody("- [ ] Pay rent @2026-12-15 09:00");
+    await a.post(d.take());
+    const sent: [string, PushPayload][] = [];
+    s.ctx.sendPush = async (sub, p) => {
+      sent.push([sub.endpoint, p]);
+      return sub.endpoint.endsWith("/2") ? 410 : 201;
+    };
+    expect((await s.call("/api/cron/remind")).status).toBe(401);
+    expect((await (await cron()).json()).sent).toBe(0);
+    at("2026-12-15T14:05:00Z");
+    expect((await (await cron()).json()).sent).toBe(2);
+    expect(sent.map(([e]) => e).sort()).toEqual(["https://push.example/1", "https://push.example/2", "https://push.example/3"]);
+    expect(sent[0][1]).toEqual({ title: "Bills", body: "Pay rent", tag: "n1@2026-12-15 09:00", noteId: "n1" });
+    expect((await (await cron()).json()).sent).toBe(0);
+    expect(sent).toHaveLength(3);
+    const left = await s.db.query("select endpoint from push_subscriptions order by endpoint");
+    expect(left.map((r: any) => r.endpoint)).toEqual(["https://push.example/1", "https://push.example/3"]);
+  });
+
+  it("returns the push key only when it is set", async () => {
+    const { s, a } = await setup();
+    const key = () => a.raw("/api/push/key");
+    expect((await key()).status).toBe(503);
+    s.ctx.vapidPublicKey = "TODO_VAPID_PUBLIC_KEY";
+    expect(await (await key()).json()).toEqual({ error: "Push is not set up." });
+    s.ctx.vapidPublicKey = "BKey";
+    expect(await (await key()).json()).toEqual({ key: "BKey" });
   });
 });
