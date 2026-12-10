@@ -10,6 +10,9 @@ export interface Settings {
   sort: SortKey;
   searchScope: SearchScope;
   theme: "dark" | "light" | "system";
+  taskPriority: "any" | "1" | "2" | "3";
+  taskLabel: string;
+  taskStatus: "open" | "done";
 }
 
 const DEFAULTS: Settings = {
@@ -20,6 +23,9 @@ const DEFAULTS: Settings = {
   sort: "edited",
   searchScope: "view",
   theme: "dark",
+  taskPriority: "any",
+  taskLabel: "",
+  taskStatus: "open",
 };
 
 const KEY = "folio:settings";

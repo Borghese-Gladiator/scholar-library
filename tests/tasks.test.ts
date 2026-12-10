@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { hasUrgent, isOverdue, parseTask, parseTasks } from "../shared/tasks";
+import { compareTasks, hasUrgent, isOverdue, parseTask, parseTasks } from "../shared/tasks";
 import { completeTask } from "../shared/text";
 import { renderMarkdown } from "../src/lib/markdown";
 
@@ -40,6 +40,27 @@ describe("parseTask", () => {
     expect(parseTasks("# T\n- [ ] a\ntext\n  - [x] b").map((t) => [t.line, t.text])).toEqual([
       [1, "a"],
       [3, "b"],
+    ]);
+  });
+
+  it("sorts by date, then priority, then time with no time last", () => {
+    const lines = [
+      "- [ ] Low @2026-12-09 08:00",
+      "- [ ] Mid late @2026-12-09 11:00 !2",
+      "- [ ] None",
+      "- [ ] High @2026-12-09 !1",
+      "- [ ] Mid none @2026-12-09 !2",
+      "- [ ] Mid early @2026-12-09 09:00 !2",
+      "- [ ] Late @2026-12-08",
+    ];
+    expect(parseTasks(lines.join("\n")).sort(compareTasks).map((t) => t.text)).toEqual([
+      "Late",
+      "High",
+      "Mid early",
+      "Mid late",
+      "Mid none",
+      "Low",
+      "None",
     ]);
   });
 

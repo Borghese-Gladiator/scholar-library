@@ -1,5 +1,6 @@
-import { Archive, FileText, Flag, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, CalendarCheck, FileText, Flag, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { store, type ViewKind } from "@/lib/store";
+import { dueToday, type TaskViewKind } from "@/lib/tasks";
 import { useStoreVersion } from "@/lib/hooks";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -26,36 +27,42 @@ export function Sidebar({
   onSignOut,
   onReauth,
 }: {
-  kind: ViewKind;
-  onPick: (k: ViewKind) => void;
+  kind: ViewKind | TaskViewKind;
+  onPick: (k: ViewKind | TaskViewKind) => void;
   onSettings: () => void;
   onSignOut: () => void;
   onReauth: () => void;
 }) {
   useStoreVersion();
-  const counts = store.counts();
+  const counts = { ...store.counts(), today: dueToday().filter((t) => !t.done).length };
   const status = store.status;
+
+  const item = ({ k, label, Icon }: { k: ViewKind | TaskViewKind; label: string; Icon: typeof FileText }) => (
+    <button
+      key={k}
+      type="button"
+      aria-current={kind === k ? "page" : undefined}
+      onClick={() => onPick(k)}
+      className={cn(
+        "flex h-7 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent",
+        kind === k && "bg-sidebar-accent font-medium",
+      )}
+    >
+      <Icon className="size-4" strokeWidth={1.5} />
+      <span className="flex-1 text-left">{label}</span>
+      <span className="text-xs tabular-nums text-muted-foreground">{counts[k]}</span>
+    </button>
+  );
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-10 items-center px-3 text-sm font-semibold">Scholar's Library</div>
       <nav aria-label="Views" className="flex flex-col gap-0.5 px-2">
-        {ITEMS.map(({ k, label, Icon }) => (
-          <button
-            key={k}
-            type="button"
-            aria-current={kind === k ? "page" : undefined}
-            onClick={() => onPick(k)}
-            className={cn(
-              "flex h-7 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent",
-              kind === k && "bg-sidebar-accent font-medium",
-            )}
-          >
-            <Icon className="size-4" strokeWidth={1.5} />
-            <span className="flex-1 text-left">{label}</span>
-            <span className="text-xs tabular-nums text-muted-foreground">{counts[k]}</span>
-          </button>
-        ))}
+        {ITEMS.map(item)}
+      </nav>
+      <h3 className="px-4 pb-1 pt-4 text-xs font-medium text-muted-foreground">Tasks</h3>
+      <nav aria-label="Tasks" className="flex flex-col gap-0.5 px-2">
+        {item({ k: "today", label: "Today", Icon: CalendarCheck })}
       </nav>
       <div className="mt-auto flex flex-col gap-2 border-t border-sidebar-border p-3">
         <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">

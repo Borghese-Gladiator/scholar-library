@@ -64,3 +64,15 @@ export function localNow(d = new Date()) {
 
 export const isOverdue = (t: Task, now = localNow()) =>
   !t.done && !!t.date && (t.time ? `${t.date} ${t.time}` < now : t.date < now.slice(0, 10));
+
+const sortKey = (t: Task) => `${t.date ?? "~"} ${t.priority ?? 4} ${t.time ?? "~"}`;
+export const compareTasks = (a: Task, b: Task) => (sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0);
+
+export function taskChips(t: Task, now = localNow()) {
+  const out: { text: string; overdue: boolean; pri?: Priority }[] = [];
+  if (t.date) out.push({ text: t.time ? `${t.date} ${t.time}` : t.date, overdue: isOverdue(t, now) });
+  if (t.repeat) out.push({ text: repeatText(t.repeat), overdue: false });
+  if (t.priority) out.push({ text: `P${t.priority}`, overdue: false, pri: t.priority });
+  for (const l of t.labels) out.push({ text: `#${l}`, overdue: false });
+  return out;
+}

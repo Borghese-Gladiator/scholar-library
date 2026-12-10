@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, Download, FileText, Flag, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, CalendarCheck, Download, FileText, Flag, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, whoami } from "@/lib/api";
 import { exportAll } from "@/lib/backup";
 import { startSync, syncNow } from "@/lib/sync";
 import { store, type User, type ViewKind } from "@/lib/store";
+import type { TaskRow, TaskViewKind } from "@/lib/tasks";
 import { focusTitleFor, useStoreVersion } from "@/lib/hooks";
 import { updateSettings, useSettings } from "@/lib/settings";
 import { Sidebar } from "@/components/Sidebar";
 import { NoteList } from "@/components/NoteList";
 import { NotePane } from "@/components/NotePane";
+import { TasksView } from "@/components/TasksView";
 import { Login } from "@/components/Login";
 import { ConfirmDialog, HistoryDialog, SettingsDialog } from "@/components/Dialogs";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -128,8 +130,9 @@ export default function App() {
 function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; onSignOutAll: () => void; onReauth: () => void }) {
   useStoreVersion();
   const s = useSettings();
-  const [kind, setKind] = useState<ViewKind>("notes");
+  const [kind, setKind] = useState<ViewKind | TaskViewKind>("notes");
   const [query, setQuery] = useState("");
+  const [jump, setJump] = useState<{ id: string; line: number } | null>(null);
   const [selected, setSelectedRaw] = useState<string | null>(() => {
     try {
       return sessionStorage.getItem("folio:selected");
@@ -139,6 +142,7 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
   });
   const setSelected = useCallback((id: string | null) => {
     setSelectedRaw(id);
+    setJump(null);
     try {
       if (id) sessionStorage.setItem("folio:selected", id);
       else sessionStorage.removeItem("folio:selected");
@@ -171,13 +175,21 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
   }, []);
 
   const tasks = kind === "priority" ? store.priorityTasks(query) : [];
-  const notes = kind === "priority" ? [] : store.select(kind, query, s.sort, s.titleSource, s.searchScope);
+  const notes = kind === "priority" || kind === "today" ? [] : store.select(kind, query, s.sort, s.titleSource, s.searchScope);
   const ids = kind === "priority" ? tasks.map((t) => t.note.id) : notes.map((n) => n.id);
   const current = selected && ids.includes(selected) ? selected : null;
   const desktopId = current ?? ids[0] ?? null;
   const detailId = mobileDetail ? current : desktopId;
 
-  const pick = (k: ViewKind) => {
+  const openTask = (t: TaskRow) => {
+    setKind("notes");
+    setQuery("");
+    setSelected(t.noteId);
+    setJump({ id: t.noteId, line: t.line });
+    setMobileDetail(true);
+  };
+
+  const pick = (k: ViewKind | TaskViewKind) => {
     setKind(k);
     setSelected(null);
     setMobileDetail(false);
@@ -207,6 +219,7 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
     { label: "Go to Archived", Icon: Archive, run: () => pick("archived") },
     { label: "Go to Trash", Icon: Trash2, run: () => pick("trash") },
     { label: "Go to Shared with me", Icon: Users, run: () => pick("shared") },
+    { label: "Go to Today", Icon: CalendarCheck, run: () => pick("today") },
     { label: "Export all notes", Icon: Download, run: () => void exportAll() },
     { label: "Settings", Icon: SettingsIcon, run: () => setSettings(true) },
   ];
@@ -223,54 +236,63 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
         </SheetContent>
       </Sheet>
 
-      <section
-        aria-label="Note list"
-        className={`${mobileDetail ? "hidden md:block" : "block"} w-full shrink-0 border-r md:w-80`}
-      >
-        <NoteList
-          kind={kind}
-          notes={notes}
-          tasks={tasks}
-          loading={loading}
-          selectedId={detailId}
-          query={query}
-          s={s}
-          onQuery={setQuery}
-          onSelect={(id) => {
-            setSelected(id);
-            setMobileDetail(true);
-          }}
-          onNew={newNote}
-          onMenu={() => setMenu(true)}
-        />
-        {kind === "trash" && trashed.length > 0 && (
-          <div className="border-t p-2">
-            <button
-              type="button"
-              className="h-7 w-full rounded-md text-sm text-destructive hover:bg-accent"
-              onClick={() => setPurge("all")}
-            >
-              Empty trash
-            </button>
-          </div>
-        )}
-      </section>
+      {kind === "today" ? (
+        <main className="min-w-0 flex-1">
+          <TasksView onMenu={() => setMenu(true)} onOpen={openTask} />
+        </main>
+      ) : (
+        <>
+          <section
+            aria-label="Note list"
+            className={`${mobileDetail ? "hidden md:block" : "block"} w-full shrink-0 border-r md:w-80`}
+          >
+            <NoteList
+              kind={kind}
+              notes={notes}
+              tasks={tasks}
+              loading={loading}
+              selectedId={detailId}
+              query={query}
+              s={s}
+              onQuery={setQuery}
+              onSelect={(id) => {
+                setSelected(id);
+                setMobileDetail(true);
+              }}
+              onNew={newNote}
+              onMenu={() => setMenu(true)}
+            />
+            {kind === "trash" && trashed.length > 0 && (
+              <div className="border-t p-2">
+                <button
+                  type="button"
+                  className="h-7 w-full rounded-md text-sm text-destructive hover:bg-accent"
+                  onClick={() => setPurge("all")}
+                >
+                  Empty trash
+                </button>
+              </div>
+            )}
+          </section>
 
-      <main className={`${mobileDetail ? "block" : "hidden md:block"} min-w-0 flex-1`}>
-        {detailId ? (
-          <NotePane
-            key={detailId}
-            id={detailId}
-            titleFromBody={s.titleSource === "firstLine"}
-            onBack={() => setMobileDetail(false)}
-            onHistory={() => setHistory(detailId)}
-            onAfter={after}
-            onConfirmPurge={() => setPurge("one")}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-muted-foreground">Select a note.</div>
-        )}
-      </main>
+          <main className={`${mobileDetail ? "block" : "hidden md:block"} min-w-0 flex-1`}>
+            {detailId ? (
+              <NotePane
+                key={detailId}
+                id={detailId}
+                titleFromBody={s.titleSource === "firstLine"}
+                onBack={() => setMobileDetail(false)}
+                onHistory={() => setHistory(detailId)}
+                onAfter={after}
+                onConfirmPurge={() => setPurge("one")}
+                cursorLine={jump?.id === detailId ? jump.line : undefined}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-muted-foreground">Select a note.</div>
+            )}
+          </main>
+        </>
+      )}
 
       <SettingsDialog open={settings} onClose={() => setSettings(false)} onSignOutAll={onSignOutAll} />
       <HistoryDialog id={history} onClose={() => setHistory(null)} />

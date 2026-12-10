@@ -177,12 +177,13 @@ Steps:
 
 ### Tasks view and filters
 
-- [ ] Add a Tasks group to the sidebar with three views: Today, Upcoming, and Calendar. Today shows the tasks that are overdue or due today.
-- [ ] Build the task list in `src/lib/tasks.ts` from `store.own`. Parse a note again only when its text changes. Clear the cache in `touch()` in `src/lib/store.ts`, as `Entry.hay` does.
-- [ ] Sort the tasks by date, then by priority, then by time.
-- [ ] Add filters above the list: priority, label, and open or done. The filters combine with AND. Keep them on the device.
-- [ ] A click on a task opens its note in Edit mode, with the cursor on that line.
-- [ ] A tick in the Tasks view changes the line text. Use the same code as a tick in Preview.
+- [x] Add a Tasks group to the sidebar with a Today view. Today shows the tasks that are overdue or due today.
+- [ ] Add the Upcoming and Calendar views to the Tasks group.
+- [x] Build the task list in `src/lib/tasks.ts` from `store.own`. Parse a note again only when its text changes. Clear the cache in `touch()` in `src/lib/store.ts`, as `Entry.hay` does.
+- [x] Sort the tasks by date, then by priority, then by time.
+- [x] Add filters above the list: priority, label, and open or done. The filters combine with AND. Keep them on the device.
+- [x] A click on a task opens its note in Edit mode, with the cursor on that line.
+- [x] A tick in the Tasks view changes the line text. Use the same code as a tick in Preview.
 
 Later, only if needed: saved filters, and a filter query language.
 

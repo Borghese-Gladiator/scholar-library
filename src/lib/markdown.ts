@@ -1,7 +1,7 @@
 import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
-import { isOverdue, parseTask, repeatText, stripTokens } from "../../shared/tasks";
+import { parseTask, stripTokens, taskChips } from "../../shared/tasks";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true }).use(footnote);
 
@@ -38,13 +38,8 @@ md.core.ruler.push("tasks", (state) => {
     const task = parseTask("- " + t[i].content.split("\n")[0])!;
     for (const k of kids.slice(0, head)) if (k.type === "text") k.content = stripTokens(k.content);
     const chips = new state.Token("html_inline", "", 0);
-    chips.content = [
-      task.date && chip(task.time ? `${task.date} ${task.time}` : task.date, isOverdue(task) ? "sl-chip sl-chip-overdue" : "sl-chip"),
-      task.repeat && chip(repeatText(task.repeat)),
-      task.priority && chip(`P${task.priority}`, `sl-chip sl-pri sl-pri-${task.priority}`),
-      ...task.labels.map((l) => chip(`#${l}`)),
-    ]
-      .filter(Boolean)
+    chips.content = taskChips(task)
+      .map((c) => chip(c.text, c.overdue ? "sl-chip sl-chip-overdue" : c.pri ? `sl-chip sl-pri sl-pri-${c.pri}` : "sl-chip"))
       .join("");
     kids.splice(head, 0, chips);
     const box = new state.Token("html_inline", "", 0);
@@ -53,7 +48,7 @@ md.core.ruler.push("tasks", (state) => {
   }
 });
 
-const chip = (s: string, cls = "sl-chip") => `<span class="${cls}">${md.utils.escapeHtml(s)}</span>`;
+const chip = (s: string, cls: string) => `<span class="${cls}">${md.utils.escapeHtml(s)}</span>`;
 
 export function renderMarkdown(src: string): string {
   const html = md.render(src);
