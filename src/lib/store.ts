@@ -12,6 +12,7 @@ import {
   type NoteView,
   type TitleSource,
 } from "../../shared/note";
+import type { Task } from "../../shared/tasks";
 import { applyTextDiff, toB64 } from "../../shared/text";
 import type { Change, FlagName } from "../../shared/types";
 import { LibraryDb, toChange, type DraftRow, type LogRow } from "./db";
@@ -33,6 +34,7 @@ interface Entry {
   state: NoteState;
   view: NoteView | null;
   hay: string | null;
+  tasks: Task[] | null;
 }
 
 interface Draft {
@@ -88,7 +90,7 @@ class Store {
   private entry(map: Map<string, Entry>, id: string, ownerId: string, local: boolean): Entry {
     let e = map.get(id);
     if (!e) {
-      const made: Entry = { state: newNote(id, ownerId), view: null, hay: null };
+      const made: Entry = { state: newNote(id, ownerId), view: null, hay: null, tasks: null };
       e = made;
       map.set(id, made);
       if (local) {
@@ -103,6 +105,7 @@ class Store {
   private touch(e: Entry) {
     e.view = null;
     e.hay = null;
+    e.tasks = null;
   }
 
   async init(user: User) {

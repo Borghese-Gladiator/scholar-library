@@ -39,7 +39,7 @@ async function insertImages(view: EditorView, files: File[]) {
 
 const imageFiles = (dt: DataTransfer | null) => [...(dt?.files ?? [])].filter((f) => f.type.startsWith("image/"));
 
-export function Editor({ text }: { text: Y.Text }) {
+export function Editor({ text, cursorLine }: { text: Y.Text; cursorLine?: number }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -91,6 +91,11 @@ export function Editor({ text }: { text: Y.Text }) {
         ],
       }),
     });
+    if (cursorLine != null) {
+      const line = view.state.doc.line(Math.min(cursorLine + 1, view.state.doc.lines));
+      view.dispatch({ selection: { anchor: line.to }, scrollIntoView: true });
+      view.focus();
+    }
     return () => view.destroy();
   }, [text]);
 

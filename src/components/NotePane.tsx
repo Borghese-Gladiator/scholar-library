@@ -39,8 +39,10 @@ export function NotePane({
   onAfter,
   onConfirmPurge,
   titleFromBody,
+  cursorLine,
 }: {
   id: string;
+  cursorLine?: number;
   onBack: () => void;
   onHistory: () => void;
   onAfter: () => void;
@@ -270,7 +272,7 @@ export function NotePane({
             />
           </div>
         ) : (
-          <Editor key={id} text={bodyText} />
+          <Editor key={id} text={bodyText} cursorLine={cursorLine} />
         )}
       </div>
     </div>
