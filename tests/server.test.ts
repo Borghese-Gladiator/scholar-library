@@ -103,6 +103,64 @@ describe("server", () => {
   });
 });
 
+describe("accounts", () => {
+  const signIn = (s: Awaited<ReturnType<typeof makeServer>>, password: string, email = "a@x.io") =>
+    s.call("/api/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  const me = (s: Awaited<ReturnType<typeof makeServer>>, cookie: string) => s.call("/api/me", { headers: { cookie } }).then((r) => r.status);
+  const cookieOf = (r: Response) => (r.headers.get("set-cookie") ?? "").split(";")[0];
+
+  it("refuses sign-in for 15 minutes after 10 failures, and a good sign-in resets the count", async () => {
+    let t = Date.now();
+    const s = await makeServer(() => new Date(t));
+    for (let i = 0; i < 10; i++) expect((await signIn(s, "bad")).status).toBe(401);
+    const locked = await signIn(s, "pw");
+    expect(locked.status).toBe(429);
+    expect((await locked.json()).error).toBe("Too many sign-in attempts. Try again in 15 minutes.");
+    expect((await signIn(s, "pw", "b@x.io")).status).toBe(200);
+    t += 15 * 60 * 1000;
+    expect((await signIn(s, "pw")).status).toBe(200);
+    for (let i = 0; i < 9; i++) expect((await signIn(s, "bad")).status).toBe(401);
+    expect((await signIn(s, "pw")).status).toBe(200);
+  });
+
+  it("counts failures for an unknown email", async () => {
+    const s = await makeServer();
+    for (let i = 0; i < 10; i++) expect((await signIn(s, "bad", "nobody@x.io")).status).toBe(401);
+    expect((await signIn(s, "bad", "nobody@x.io")).status).toBe(429);
+  });
+
+  it("signs out every session with logout-all", async () => {
+    const s = await makeServer();
+    const one = await s.loginAs("a@x.io");
+    const two = await s.loginAs("a@x.io");
+    const bob = await s.loginAs("b@x.io");
+    const out = await s.call("/api/logout-all", { method: "POST", headers: { cookie: one } });
+    expect(out.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect(await me(s, one)).toBe(401);
+    expect(await me(s, two)).toBe(401);
+    expect(await me(s, bob)).toBe(200);
+    expect(await me(s, await s.loginAs("a@x.io"))).toBe(200);
+  });
+
+  it("changes the password only with the current password, and ends the other sessions", async () => {
+    const s = await makeServer();
+    const old = await s.loginAs("a@x.io");
+    const change = (current: string, next: string) =>
+      s.call("/api/password", { method: "POST", headers: { cookie: old }, body: JSON.stringify({ current, next }) });
+    const wrong = await change("bad", "new-password");
+    expect(wrong.status).toBe(403);
+    expect((await wrong.json()).error).toBe("Current password is wrong.");
+    expect((await change("pw", "short")).status).toBe(400);
+    expect((await signIn(s, "pw")).status).toBe(200);
+    const ok = await change("pw", "new-password");
+    expect(ok.status).toBe(200);
+    expect(await me(s, cookieOf(ok))).toBe(200);
+    expect(await me(s, old)).toBe(401);
+    expect((await signIn(s, "pw")).status).toBe(401);
+    expect((await signIn(s, "new-password")).status).toBe(200);
+  });
+});
+
 describe("purge", () => {
   it("removes a note 30 days after purge, unless a newer edit exists", async () => {
     const s = await makeServer();

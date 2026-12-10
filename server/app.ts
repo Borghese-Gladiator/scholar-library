@@ -19,6 +19,10 @@ const MAX_BATCH = 200;
 const MAX_PAYLOAD = 3 * 1024 * 1024;
 const HLC_RE = /^\d{13}-\d{5}-.+$/;
 const DUMMY_HASH = "$2a$10$CwTycUXWue0Thq9StjUM0uJ8.4oVbPzXq1Zk0o0FQn4m7pD1b0u6e";
+const FAIL_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILS = 10;
+const MIN_PASSWORD = 8;
+const CLEAR_COOKIE = `${COOKIE}=; HttpOnly; Path=/; Max-Age=0`;
 
 const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
@@ -37,11 +41,23 @@ async function sessionUser(req: Request, ctx: Ctx) {
   if (!t) return null;
   try {
     const { payload } = await jwtVerify(t, key(ctx));
-    const rows = await ctx.db.query("select id, email, name from users where id = $1", [payload.sub]);
-    return (rows[0] as { id: string; email: string; name: string }) ?? null;
+    const rows = await ctx.db.query("select id, email, name, token_version from users where id = $1", [payload.sub]);
+    const u = rows[0];
+    if (!u || (payload.v ?? 0) !== u.token_version) return null;
+    return { id: u.id as string, email: u.email as string, name: u.name as string };
   } catch {
     return null;
   }
+}
+
+async function session(u: { id: string; email: string; name: string; token_version: number }, ctx: Ctx) {
+  const token = await new SignJWT({ v: u.token_version })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(u.id)
+    .setExpirationTime(`${YEAR}s`)
+    .sign(key(ctx));
+  const cookie = `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${YEAR}${ctx.secure ? "; Secure" : ""}`;
+  return json({ user: { id: u.id, email: u.email, name: u.name } }, 200, { "set-cookie": cookie });
 }
 
 function validChange(c: any): c is Change {
@@ -177,13 +193,33 @@ async function login(req: Request, ctx: Ctx) {
   const b = await req.json().catch(() => null);
   const email = String(b?.email ?? "").trim().toLowerCase();
   const password = String(b?.password ?? "");
-  const rows = await ctx.db.query("select id, email, name, pw_hash from users where email = $1", [email]);
+  const now = ctx.now?.() ?? new Date();
+  const since = new Date(now.getTime() - FAIL_WINDOW_MS).toISOString();
+  const [{ n }] = await ctx.db.query("select count(*)::int as n from login_failures where email = $1 and at > $2", [email, since]);
+  if (n >= MAX_FAILS) return fail(429, "Too many sign-in attempts. Try again in 15 minutes.");
+  const rows = await ctx.db.query("select id, email, name, pw_hash, token_version from users where email = $1", [email]);
   const u = rows[0];
   const ok = await bcrypt.compare(password, u?.pw_hash ?? DUMMY_HASH);
-  if (!u || !ok) return fail(401, "Wrong email or password");
-  const token = await new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setSubject(u.id).setExpirationTime(`${YEAR}s`).sign(key(ctx));
-  const cookie = `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${YEAR}${ctx.secure ? "; Secure" : ""}`;
-  return json({ user: { id: u.id, email: u.email, name: u.name } }, 200, { "set-cookie": cookie });
+  if (!u || !ok) {
+    await ctx.db.query("insert into login_failures (email, at) values ($1, $2)", [email, now.toISOString()]);
+    return fail(401, "Wrong email or password");
+  }
+  await ctx.db.query("delete from login_failures where email = $1", [email]);
+  return session(u, ctx);
+}
+
+async function changePassword(req: Request, ctx: Ctx, uid: string) {
+  const b = await req.json().catch(() => null);
+  const current = String(b?.current ?? "");
+  const next = String(b?.next ?? "");
+  const [u] = await ctx.db.query("select pw_hash from users where id = $1", [uid]);
+  if (!(await bcrypt.compare(current, u.pw_hash))) return fail(403, "Current password is wrong.");
+  if (next.length < MIN_PASSWORD) return fail(400, `The new password needs ${MIN_PASSWORD} or more characters.`);
+  const [r] = await ctx.db.query(
+    "update users set pw_hash = $1, token_version = token_version + 1 where id = $2 returning id, email, name, token_version",
+    [await bcrypt.hash(next, 10), uid],
+  );
+  return session(r, ctx);
 }
 
 export async function handle(req: Request, ctx: Ctx): Promise<Response> {
@@ -193,8 +229,7 @@ export async function handle(req: Request, ctx: Ctx): Promise<Response> {
     const m = req.method;
 
     if (path === "/api/login" && m === "POST") return await login(req, ctx);
-    if (path === "/api/logout" && m === "POST")
-      return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; HttpOnly; Path=/; Max-Age=0` });
+    if (path === "/api/logout" && m === "POST") return json({ ok: true }, 200, { "set-cookie": CLEAR_COOKIE });
 
     if (path === "/api/cron/purge") {
       if (!ctx.cronSecret || req.headers.get("authorization") !== `Bearer ${ctx.cronSecret}`) return fail(401, "unauthorized");
@@ -205,6 +240,11 @@ export async function handle(req: Request, ctx: Ctx): Promise<Response> {
     if (!user) return fail(401, "unauthorized");
 
     if (path === "/api/me" && m === "GET") return json({ user });
+    if (path === "/api/logout-all" && m === "POST") {
+      await ctx.db.query("update users set token_version = token_version + 1 where id = $1", [user.id]);
+      return json({ ok: true }, 200, { "set-cookie": CLEAR_COOKIE });
+    }
+    if (path === "/api/password" && m === "POST") return await changePassword(req, ctx, user.id);
     if (path === "/api/changes" && m === "POST") return await postChanges(req, ctx, user.id);
     if (path === "/api/changes" && m === "GET") return await getChanges(url, ctx, user.id);
     if (path === "/api/shared" && m === "GET") return await getShared(ctx, user.id);

@@ -88,24 +88,36 @@ export default function App() {
       </>
     );
 
+  const signOut = async (all: boolean) => {
+    for (let i = 0; i < 25 && navigator.onLine && !store.authLost; i++) {
+      await syncNow();
+      await store.refreshPending();
+      if (!store.pending) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    if (all) {
+      try {
+        await api.logoutAll();
+      } catch {
+        toast.error("Could not sign out all devices. Try again.");
+        return;
+      }
+    } else {
+      await api.logout().catch(() => {});
+    }
+    try {
+      localStorage.removeItem("folio:user");
+    } catch {
+      /* ignore */
+    }
+    location.reload();
+  };
+
   return (
     <>
       <Shell
-        onSignOut={async () => {
-          for (let i = 0; i < 25 && navigator.onLine && !store.authLost; i++) {
-            await syncNow();
-            await store.refreshPending();
-            if (!store.pending) break;
-            await new Promise((r) => setTimeout(r, 200));
-          }
-          await api.logout().catch(() => {});
-          try {
-            localStorage.removeItem("folio:user");
-          } catch {
-            /* ignore */
-          }
-          location.reload();
-        }}
+        onSignOut={() => void signOut(false)}
+        onSignOutAll={() => void signOut(true)}
         onReauth={() => setBoot({ s: "login", note: "Your session ended. Sign in to sync again. Your notes stay on this device." })}
       />
       <Toaster />
@@ -113,7 +125,7 @@ export default function App() {
   );
 }
 
-function Shell({ onSignOut, onReauth }: { onSignOut: () => void; onReauth: () => void }) {
+function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; onSignOutAll: () => void; onReauth: () => void }) {
   useStoreVersion();
   const s = useSettings();
   const [kind, setKind] = useState<ViewKind>("notes");
@@ -260,7 +272,7 @@ function Shell({ onSignOut, onReauth }: { onSignOut: () => void; onReauth: () =>
         )}
       </main>
 
-      <SettingsDialog open={settings} onClose={() => setSettings(false)} />
+      <SettingsDialog open={settings} onClose={() => setSettings(false)} onSignOutAll={onSignOutAll} />
       <HistoryDialog id={history} onClose={() => setHistory(null)} />
       <ConfirmDialog
         open={purge !== null}

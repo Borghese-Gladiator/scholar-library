@@ -25,12 +25,24 @@ export const api = {
   putBlob: (hash: string, data: Blob) => req(`/api/blobs/${hash}`, { method: "PUT", body: data }),
   getBlob: (hash: string) => req(`/api/blobs/${hash}`).then((r) => r.blob()),
   logout: () => fetch("/api/logout", { method: "POST" }),
+  logoutAll: () => req("/api/logout-all", { method: "POST" }),
 };
+
+const serverError = async (r: Response, fallback: string) =>
+  ((await r.json().catch(() => null))?.error as string | undefined) ?? fallback;
 
 export async function login(email: string, password: string) {
   const r = await fetch("/api/login", jsonInit("POST", { email, password }));
-  if (!r.ok) throw new Error(r.status === 401 ? "Wrong email or password." : "Could not sign in. Try again.");
+  if (r.status === 401) throw new Error("Wrong email or password.");
+  if (r.status === 429) throw new Error(await serverError(r, "Too many sign-in attempts."));
+  if (!r.ok) throw new Error("Could not sign in. Try again.");
   return (await r.json()).user as { id: string; email: string; name: string };
+}
+
+export async function changePassword(current: string, next: string) {
+  const r = await fetch("/api/password", jsonInit("POST", { current, next }));
+  if (r.status === 401) throw new Error("Your session ended. Sign in again first.");
+  if (!r.ok) throw new Error(await serverError(r, "Could not change the password. Try again."));
 }
 
 export async function whoami() {

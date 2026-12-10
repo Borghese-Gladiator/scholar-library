@@ -115,17 +115,17 @@ The settings in `src/lib/settings.ts` are title source, list preview, list date,
 
 ## Accounts
 
-- [ ] Limit failed sign-ins. Now `/api/login` accepts any number of tries.
+- [x] Limit failed sign-ins. Now `/api/login` accepts any number of tries.
   - Add a `login_failures` table with `email` and `at`.
   - After 10 failures for one email in 15 minutes, return 429. Do this check before the bcrypt check.
   - Delete the rows for that email after a good sign-in.
-- [ ] Let a user sign out all devices. Now the session JWT (JSON Web Token) lasts one year, and sign-out only clears the cookie on one device.
+- [x] Let a user sign out all devices. Now the session JWT (JSON Web Token) lasts one year, and sign-out only clears the cookie on one device.
   - Add `token_version` to `users`, and put it in the JWT.
   - In `sessionUser` in `server/app.ts`, reject a token with an old version.
   - Add a "Sign out all devices" action. It adds 1 to `token_version`.
   - The notes on a signed-out device stay in its IndexedDB. The device cannot sync, but this does not erase it.
-- [ ] Let a user change the password in Settings. Ask for the current password first. Add 1 to `token_version` after the change.
-- [ ] Add tests in `tests/server.test.ts` for the sign-in limit, the old token, and the password change.
+- [x] Let a user change the password in Settings. Ask for the current password first. Add 1 to `token_version` after the change.
+- [x] Add tests in `tests/server.test.ts` for the sign-in limit, the old token, and the password change.
 
 Later, only if needed:
 
