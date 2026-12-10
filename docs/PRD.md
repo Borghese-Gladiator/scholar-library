@@ -23,7 +23,6 @@ A notes app must keep every typed character. Scholar's Library makes this a hard
 - No tags, folders, files, or starred view.
 - No shared editing. Shared notes are read only for the other user.
 - No more than two users. No sign up page.
-- No conversion of rich text to markdown on paste. This is in the TODO.
 - No WYSIWYG editor. Notes are plain markdown text. A Preview mode shows the rendered view.
 - No native mobile app. A PWA covers phone use.
 
@@ -87,7 +86,7 @@ Each view shows a count.
 - F23. Preview shows headings, lists, task lists, links, bare links, code, quotes, and tables.
 - F24. Preview does not run raw HTML or scripts.
 - F25. A click on a task box in Preview changes the text `[ ]` to `[x]`, and back.
-- F26. Paste inserts plain text exactly. Rich text from a web page pastes as plain text.
+- F26. Rich text from a web page or a document pastes as markdown. Headings, bold, italics, links, lists, quotes, and code keep their format. Images, scripts, and styles drop out. A paste with no format pastes the plain text exactly.
 - F27. A URL pasted over selected text makes a markdown link.
 - F28. Copy in Edit mode gives plain markdown. Copy in Preview mode gives rich text and plain text.
 - F29. Undo and redo act on the local user's edits only.
@@ -185,4 +184,4 @@ This is the core of the product.
 2. Do we keep all revisions? The plan assumes: yes.
 3. Should the app import a Standard Notes export file? This is in the TODO.
 
-Decided: two fixed accounts with email and password. Postgres on Vercel. Rich text paste stays plain text. Permanent delete keeps data for 30 days.
+Decided: two fixed accounts with email and password. Postgres on Vercel. Rich text pastes as markdown. Permanent delete keeps data for 30 days.

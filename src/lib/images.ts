@@ -1,12 +1,8 @@
 import { api } from "./api";
-import { sniffImageType } from "../../shared/text";
+import { sha256, sniffImageType } from "../../shared/text";
 import { MAX_IMAGE_BYTES } from "../../shared/types";
+import type { BlobRow } from "./db";
 import { store } from "./store";
-
-export async function sha256(buf: ArrayBuffer) {
-  const d = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export type ImageResult = { ok: true; hash: string } | { ok: false; error: string };
 
@@ -31,6 +27,17 @@ export async function uploadPending() {
   }
 }
 
+export async function imageBlob(hash: string): Promise<BlobRow | null> {
+  const row = await store.db.blobs.get(hash);
+  if (row) return row;
+  if (!navigator.onLine) return null;
+  const blob = await api.getBlob(hash).catch(() => null);
+  if (!blob) return null;
+  const made: BlobRow = { hash, type: blob.type, data: blob, uploaded: 1 };
+  await store.db.blobs.put(made);
+  return made;
+}
+
 const urls = new Map<string, string>();
 const inflight = new Map<string, Promise<string | null>>();
 
@@ -40,14 +47,8 @@ export function imageUrl(hash: string): Promise<string | null> {
   let p = inflight.get(hash);
   if (!p) {
     p = (async () => {
-      let row = await store.db.blobs.get(hash);
-      if (!row) {
-        if (!navigator.onLine) return null;
-        const blob = await api.getBlob(hash).catch(() => null);
-        if (!blob) return null;
-        row = { hash, type: blob.type, data: blob, uploaded: 1 };
-        await store.db.blobs.put(row);
-      }
+      const row = await imageBlob(hash);
+      if (!row) return null;
       const url = URL.createObjectURL(row.data);
       urls.set(hash, url);
       return url;

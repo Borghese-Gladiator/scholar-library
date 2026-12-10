@@ -1,14 +1,15 @@
 import { Fragment } from "react";
-import { ArrowUpDown, Flag, Menu, Pin, Plus, Search } from "lucide-react";
+import { ArrowUpDown, Flag, ListFilter, Menu, Pin, Plus, Search } from "lucide-react";
 import { listPreview, listTitle, stripMd, type NoteView } from "../../shared/note";
 import { hasUrgent, type Priority } from "../../shared/tasks";
-import { store, type PriorityTask, type SortKey, type ViewKind } from "@/lib/store";
+import { placeOf, store, type PriorityTask, type SearchScope, type SortKey, type ViewKind } from "@/lib/store";
 import { ago, formatDate } from "@/lib/hooks";
 import { updateSettings, type Settings } from "@/lib/settings";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,9 +34,11 @@ const EMPTY: Record<ViewKind, string> = {
   shared: "Nothing is shared with you.",
 };
 
-function Row({ v, selected, s, onSelect }: { v: NoteView; selected: boolean; s: Settings; onSelect: () => void }) {
+function Row({ v, kind, selected, s, onSelect }: { v: NoteView; kind: ViewKind; selected: boolean; s: Settings; onSelect: () => void }) {
   const preview = s.showPreview ? listPreview(v.title, v.body, s.titleSource) : "";
   const when = s.dateShown === "created" ? v.createdAt : v.editedAt;
+  const place = placeOf(v);
+  const tag = kind !== "shared" && place !== kind && place !== "notes" ? TITLES[place] : null;
   return (
     <li>
       <button
@@ -51,6 +54,11 @@ function Row({ v, selected, s, onSelect }: { v: NoteView; selected: boolean; s: 
         <span className="flex items-center gap-1.5">
           {v.pinned && <Pin aria-label="Pinned" className="size-3.5 shrink-0 text-primary" strokeWidth={1.5} />}
           <span className="truncate text-sm font-medium">{listTitle(v.title, v.body, s.titleSource)}</span>
+          {tag && (
+            <Badge variant="outline" className="ml-auto text-muted-foreground">
+              {tag}
+            </Badge>
+          )}
         </span>
         {preview && <span className="truncate text-xs text-muted-foreground">{preview}</span>}
         {(s.showDate || !v.mine) && (
@@ -137,7 +145,7 @@ export function NoteList({
   const heading = (i: number) => cn("px-3 pb-1 text-xs font-medium text-muted-foreground", i ? "pt-3" : "pt-2");
 
   const rows = (list: NoteView[]) =>
-    list.map((v) => <Row key={v.id} v={v} s={s} selected={v.id === selectedId} onSelect={() => onSelect(v.id)} />);
+    list.map((v) => <Row key={v.id} v={v} kind={kind} s={s} selected={v.id === selectedId} onSelect={() => onSelect(v.id)} />);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -169,16 +177,34 @@ export function NoteList({
           </Button>
         )}
       </header>
-      <div className="relative shrink-0 border-b p-2">
-        <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
-        <Input
-          type="search"
-          aria-label="Search notes"
-          placeholder="Search…"
-          className="pl-8"
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-        />
+      <div className="flex shrink-0 items-center gap-1.5 border-b p-2">
+        <div className="relative flex-1">
+          <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
+          <Input
+            type="search"
+            aria-label="Search notes"
+            placeholder="Search…"
+            className="pl-8"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+          />
+        </div>
+        {kind !== "shared" && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant={s.searchScope === "view" ? "ghost" : "secondary"} size="icon" aria-label="Search scope" title="Search scope">
+                <ListFilter className="size-4" strokeWidth={1.5} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={s.searchScope} onValueChange={(v) => updateSettings({ searchScope: v as SearchScope })}>
+                <DropdownMenuRadioItem value="view">This view</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="archived">Notes and Archived</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="all">Notes, Archived, and Trash</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading ? (

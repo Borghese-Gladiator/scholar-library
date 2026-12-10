@@ -50,7 +50,7 @@ A poll every 30 seconds gives almost the same result with less code.
 
 ## Notes
 
-- [ ] Convert rich text to markdown on paste. See `docs/PRD.md`, section 4.
+- [x] Convert rich text to markdown on paste. See `docs/PRD.md`, section 4.
 - [ ] Import a Standard Notes export file. See `docs/PRD.md`, section 11.
 
 ### Markdown
@@ -74,34 +74,34 @@ Not planned until a note needs it: math, Mermaid diagrams, and callouts (`> [!NO
 
 ### History
 
-- [ ] Show title changes in History. Now `store.history` in `src/lib/store.ts` reads only the `body` text. The title edits are already in the same `doc` rows of the log.
+- [x] Show title changes in History. Now `store.history` in `src/lib/store.ts` reads only the `body` text. The title edits are already in the same `doc` rows of the log.
   - Keep `{ at, title, body }` in each snapshot.
   - Show the title above the body in `HistoryDialog` in `src/components/Dialogs.tsx`.
   - Make Restore set the title and the body.
-- [ ] Move the snapshot loop into a pure function in `shared/`. Test it with an edit that changes only the title.
+- [x] Move the snapshot loop into a pure function in `shared/`. Test it with an edit that changes only the title.
 
 ### Search
 
-- [ ] Let one search cover Notes, Archived, and Trash.
+- [x] Let one search cover Notes, Archived, and Trash.
   - Add a scope menu next to the search box in `src/components/NoteList.tsx`. Use a `DropdownMenuRadioGroup`, as the sort menu does.
   - The options are "This view" (the default), "Notes and Archived", and "Notes, Archived, and Trash". "Shared with me" stays separate.
   - Pass the scope to `store.select` in `src/lib/store.ts`. Use it only when the query is not empty.
   - Show an "Archived" or "Trash" tag on each result that is not in the current view.
   - Keep the scope in the device settings. It does not sync.
-- [ ] Add a Playwright test: archive a note, search with "Notes and Archived", and open the result.
+- [x] Add a Playwright test: archive a note, search with "Notes and Archived", and open the result.
 
 ### Export and backup
 
-- [ ] Add "Export all notes" to Settings and to the command palette. It downloads one zip file.
+- [x] Add "Export all notes" to Settings and to the command palette. It downloads one zip file.
   - Put each note in a `.md` file in `notes/`, `archived/`, or `trash/`.
   - Start each file with front matter: `title`, `created`, `edited`, and `pinned`.
   - Put the images in `images/<hash>.<ext>`. Change each `folio://sha256-<hash>` link to that path, so that other apps can show the images.
   - Run a sync first. Then download each image that is not on this device.
   - Use `fflate` to make the zip. The browser has no zip writer. `CompressionStream` makes gzip, not zip.
   - The export holds the current text only. It does not hold History.
-- [ ] Import an export zip. Make each file a new note with a new ID. Do not change the notes that are already in the app. Use the same code for the Standard Notes import.
-- [ ] Add a unit test: export two notes and an image, import the zip, and compare the result.
-- [ ] Find the restore window of the Neon plan, and write it in `README.md`. Add a server backup on a schedule only if that window is too short.
+- [x] Import an export zip. Make each file a new note with a new ID. Do not change the notes that are already in the app. Use the same code for the Standard Notes import.
+- [x] Add a unit test: export two notes and an image, import the zip, and compare the result.
+- [x] Find the restore window of the Neon plan, and write it in `README.md`. Add a server backup on a schedule only if that window is too short.
 
 ### Settings sync
 

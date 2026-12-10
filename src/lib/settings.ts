@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { SortKey } from "./store";
+import type { SearchScope, SortKey } from "./store";
 import type { TitleSource } from "../../shared/note";
 
 export interface Settings {
@@ -8,6 +8,7 @@ export interface Settings {
   showDate: boolean;
   dateShown: "edited" | "created";
   sort: SortKey;
+  searchScope: SearchScope;
   theme: "dark" | "light" | "system";
 }
 
@@ -17,6 +18,7 @@ const DEFAULTS: Settings = {
   showDate: true,
   dateShown: "edited",
   sort: "edited",
+  searchScope: "view",
   theme: "dark",
 };
 

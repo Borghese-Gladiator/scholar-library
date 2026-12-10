@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { Hlc } from "../../shared/hlc";
+import { snapshots } from "../../shared/history";
 import {
   REMOTE,
   applyChange,
@@ -25,6 +26,9 @@ export interface User {
 export type ViewKind = "notes" | "priority" | "archived" | "trash" | "shared";
 export type PriorityTask = { note: NoteView; task: Task };
 export type SortKey = "edited" | "created" | "title";
+export type SearchScope = "view" | "archived" | "all";
+
+export const placeOf = (v: NoteView): ViewKind => (v.trashed ? "trash" : v.archived ? "archived" : "notes");
 export type Status = "saved" | "syncing" | "synced" | "auth";
 
 interface Entry {
@@ -362,18 +366,18 @@ class Store {
     return this.owners[v.ownerId] ?? "Someone";
   }
 
-  select(kind: ViewKind, query: string, sort: SortKey, source: TitleSource): NoteView[] {
+  select(kind: ViewKind, query: string, sort: SortKey, source: TitleSource, scope: SearchScope = "view"): NoteView[] {
     const src = kind === "shared" ? this.shared : this.own;
     const q = query.trim().toLowerCase();
+    const wide = q ? scope : "view";
     const out: NoteView[] = [];
     for (const e of src.values()) {
       const v = this.view(e);
       if (v.purged) continue;
+      const place = placeOf(v);
       const ok =
-        kind === "notes" ? !v.archived && !v.trashed :
-        kind === "archived" ? v.archived && !v.trashed :
-        kind === "trash" ? v.trashed :
-        !v.trashed;
+        kind === "shared" ? !v.trashed :
+        place === kind || wide === "all" || (wide === "archived" && place !== "trash");
       if (!ok) continue;
       if (q && !this.hay(e).includes(q)) continue;
       out.push(v);
@@ -417,23 +421,8 @@ class Store {
 
   async history(id: string) {
     await this.sealDrafts();
-    const rows = (await this.db.log.where("noteId").equals(id).toArray()).filter((r) => r.kind === "doc");
-    rows.sort((a, b) => (a.hlc < b.hlc ? -1 : 1));
-    const doc = new Y.Doc();
-    const snaps: { at: number; body: string }[] = [];
-    const text = doc.getText("body");
-    let lastWall = 0;
-    let lastBody = "";
-    const flush = () => lastWall && snaps.push({ at: lastWall, body: lastBody });
-    for (const r of rows) {
-      const wall = Number(r.hlc.slice(0, 13));
-      if (lastWall && wall - lastWall > 120_000) flush();
-      Y.applyUpdate(doc, Uint8Array.from(atob(r.payload), (ch) => ch.charCodeAt(0)));
-      lastWall = wall;
-      lastBody = text.toString();
-    }
-    flush();
-    return snaps.reverse();
+    const rows = await this.db.log.where("noteId").equals(id).toArray();
+    return snapshots(rows.filter((r) => r.kind === "doc"));
   }
 }
 
