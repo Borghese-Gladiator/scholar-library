@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -51,12 +51,7 @@ export function NotePane({
   const v = store.viewById(id);
   const [preview, setPreview] = useState(false);
   const [dating, setDating] = useState(false);
-  const dateInput = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    try {
-      dateInput.current?.showPicker();
-    } catch {}
-  }, [dating]);
+  const added = useRef("");
   const titleText = store.text(id, "title");
   const bodyText = store.text(id, "body");
   const title = useYText(titleText);
@@ -65,6 +60,11 @@ export function NotePane({
   if (!v || !bodyText || !titleText) return null;
   const editable = v.mine && !v.trashed;
   const showPreview = preview || !editable;
+
+  const editorView = () => {
+    const el = document.querySelector<HTMLElement>(".cm-editor");
+    return el && EditorView.findFromDOM(el);
+  };
 
   const duplicate = () => {
     const nid = store.createNote({ title: v.title, body: v.body });
@@ -114,16 +114,21 @@ export function NotePane({
             type="datetime-local"
             aria-label="Due date"
             className="h-8 rounded-md border bg-transparent px-2 text-xs"
-            ref={dateInput}
             autoFocus
-            onKeyDown={(e) => e.key === "Escape" && setDating(false)}
-            onChange={(e) => {
-              const view = EditorView.findFromDOM(document.querySelector<HTMLElement>(".cm-editor")!);
-              if (!e.target.value || !view) return;
-              const at = view.state.doc.lineAt(view.state.selection.main.head).to;
-              view.dispatch({ changes: { from: at, insert: ` @${e.target.value.replace("T", " ")}` } });
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== "Escape") return;
+              e.preventDefault();
               setDating(false);
-              view.focus();
+              editorView()?.focus();
+            }}
+            onChange={(e) => {
+              const view = editorView();
+              if (!view) return;
+              const line = view.state.doc.lineAt(view.state.selection.main.head);
+              const token = e.target.value ? ` @${e.target.value.replace("T", " ")}` : "";
+              const from = added.current && line.text.endsWith(added.current) ? line.to - added.current.length : line.to;
+              view.dispatch({ changes: { from, to: line.to, insert: token }, selection: { anchor: from + token.length } });
+              added.current = token;
             }}
           />
         )}
@@ -135,7 +140,10 @@ export function NotePane({
             aria-label="Add date"
             title="Add date"
             aria-pressed={dating}
-            onClick={() => setDating((d) => !d)}
+            onClick={() => {
+              added.current = "";
+              setDating((d) => !d);
+            }}
           >
             <CalendarPlus className="size-4" strokeWidth={1.5} />
           </Button>
