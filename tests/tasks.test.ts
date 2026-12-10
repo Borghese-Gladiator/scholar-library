@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { compareTasks, hasUrgent, isOverdue, parseTask, parseTasks } from "../shared/tasks";
-import { completeTask } from "../shared/text";
+import { completeTask, datesIn } from "../shared/text";
 import { renderMarkdown } from "../src/lib/markdown";
 
 describe("parseTask", () => {
@@ -88,6 +88,24 @@ describe("completeTask", () => {
   it("ticks a task with no repeat rule", () => {
     expect(completeTask("- [ ] Pay @2026-12-07", 0, "2026-12-09")).toBe("- [x] Pay @2026-12-07");
     expect(completeTask("- [x] Pay @2026-12-07 every day", 0, "2026-12-09")).toBe("- [ ] Pay @2026-12-07 every day");
+  });
+});
+
+describe("datesIn", () => {
+  it.each([
+    ["@2027-01-01 every week", ["2027-01-01", "2027-01-08", "2027-01-15", "2027-01-22", "2027-01-29"]],
+    ["@2026-12-28 every week", ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]],
+    ["@2026-11-30 every month", ["2027-01-30"]],
+    ["@2027-01-20 every 2 weeks", ["2027-01-20"]],
+    ["@2027-01-15", ["2027-01-15"]],
+    ["@2027-02-01 every day", []],
+    ["@2026-12-15", []],
+  ])("%s in January 2027", (rule, want) => {
+    expect(datesIn(parseTask(`- [ ] a ${rule}`)!, "2027-01-01", "2027-01-31")).toEqual(want);
+  });
+
+  it("skips a done task", () => {
+    expect(datesIn(parseTask("- [x] a @2027-01-15")!, "2027-01-01", "2027-01-31")).toEqual([]);
   });
 });
 

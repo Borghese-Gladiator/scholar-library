@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, CalendarCheck, Download, FileText, Flag, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, CalendarCheck, CalendarDays, CalendarRange, Download, FileText, Flag, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, whoami } from "@/lib/api";
 import { exportAll } from "@/lib/backup";
 import { startSync, syncNow } from "@/lib/sync";
 import { store, type User, type ViewKind } from "@/lib/store";
-import type { TaskRow, TaskViewKind } from "@/lib/tasks";
+import { isTaskView, type TaskRow, type TaskViewKind } from "@/lib/tasks";
 import { focusTitleFor, useStoreVersion } from "@/lib/hooks";
 import { updateSettings, useSettings } from "@/lib/settings";
 import { Sidebar } from "@/components/Sidebar";
@@ -175,7 +175,7 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
   }, []);
 
   const tasks = kind === "priority" ? store.priorityTasks(query) : [];
-  const notes = kind === "priority" || kind === "today" ? [] : store.select(kind, query, s.sort, s.titleSource, s.searchScope);
+  const notes = kind === "priority" || isTaskView(kind) ? [] : store.select(kind, query, s.sort, s.titleSource, s.searchScope);
   const ids = kind === "priority" ? tasks.map((t) => t.note.id) : notes.map((n) => n.id);
   const current = selected && ids.includes(selected) ? selected : null;
   const desktopId = current ?? ids[0] ?? null;
@@ -220,6 +220,8 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
     { label: "Go to Trash", Icon: Trash2, run: () => pick("trash") },
     { label: "Go to Shared with me", Icon: Users, run: () => pick("shared") },
     { label: "Go to Today", Icon: CalendarCheck, run: () => pick("today") },
+    { label: "Go to Upcoming", Icon: CalendarRange, run: () => pick("upcoming") },
+    { label: "Go to Calendar", Icon: CalendarDays, run: () => pick("calendar") },
     { label: "Export all notes", Icon: Download, run: () => void exportAll() },
     { label: "Settings", Icon: SettingsIcon, run: () => setSettings(true) },
   ];
@@ -236,9 +238,9 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
         </SheetContent>
       </Sheet>
 
-      {kind === "today" ? (
+      {isTaskView(kind) ? (
         <main className="min-w-0 flex-1">
-          <TasksView onMenu={() => setMenu(true)} onOpen={openTask} />
+          <TasksView kind={kind} onMenu={() => setMenu(true)} onOpen={openTask} />
         </main>
       ) : (
         <>
