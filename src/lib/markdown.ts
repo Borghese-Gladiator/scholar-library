@@ -41,7 +41,7 @@ md.core.ruler.push("tasks", (state) => {
     chips.content = [
       task.date && chip(task.time ? `${task.date} ${task.time}` : task.date, isOverdue(task) ? "sl-chip sl-chip-overdue" : "sl-chip"),
       task.repeat && chip(repeatText(task.repeat)),
-      task.priority && chip(`P${task.priority}`),
+      task.priority && chip(`P${task.priority}`, `sl-chip sl-pri sl-pri-${task.priority}`),
       ...task.labels.map((l) => chip(`#${l}`)),
     ]
       .filter(Boolean)

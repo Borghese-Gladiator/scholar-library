@@ -17,8 +17,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EditorView } from "@codemirror/view";
-import { completeTask } from "../../shared/text";
-import { localNow } from "../../shared/tasks";
 import { store } from "@/lib/store";
 import { ago, focusTitleFor, useStoreVersion, useYText } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
@@ -259,14 +257,7 @@ export function NotePane({
           <div className="min-h-0 flex-1 overflow-y-auto" data-testid="preview">
             <Preview
               body={body}
-              onToggleTask={
-                editable
-                  ? (line) => {
-                      const next = completeTask(body, line, localNow().slice(0, 10));
-                      if (next != null) store.setText(id, "body", next);
-                    }
-                  : undefined
-              }
+              onToggleTask={editable ? (line) => store.tick(id, line) : undefined}
             />
           </div>
         ) : (

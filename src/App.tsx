@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, Download, FileText, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, Download, FileText, Flag, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, whoami } from "@/lib/api";
 import { exportAll } from "@/lib/backup";
@@ -170,9 +170,11 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const notes = store.select(kind, query, s.sort, s.titleSource, s.searchScope);
-  const current = selected && notes.some((n) => n.id === selected) ? selected : null;
-  const desktopId = current ?? (notes[0]?.id ?? null);
+  const tasks = kind === "priority" ? store.priorityTasks(query) : [];
+  const notes = kind === "priority" ? [] : store.select(kind, query, s.sort, s.titleSource, s.searchScope);
+  const ids = kind === "priority" ? tasks.map((t) => t.note.id) : notes.map((n) => n.id);
+  const current = selected && ids.includes(selected) ? selected : null;
+  const desktopId = current ?? ids[0] ?? null;
   const detailId = mobileDetail ? current : desktopId;
 
   const pick = (k: ViewKind) => {
@@ -201,6 +203,7 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
   const commands: { label: string; Icon: typeof FileText; run: () => void }[] = [
     { label: "New note", Icon: Plus, run: newNote },
     { label: "Go to Notes", Icon: FileText, run: () => pick("notes") },
+    { label: "Go to Priority", Icon: Flag, run: () => pick("priority") },
     { label: "Go to Archived", Icon: Archive, run: () => pick("archived") },
     { label: "Go to Trash", Icon: Trash2, run: () => pick("trash") },
     { label: "Go to Shared with me", Icon: Users, run: () => pick("shared") },
@@ -227,6 +230,7 @@ function Shell({ onSignOut, onSignOutAll, onReauth }: { onSignOut: () => void; o
         <NoteList
           kind={kind}
           notes={notes}
+          tasks={tasks}
           loading={loading}
           selectedId={detailId}
           query={query}

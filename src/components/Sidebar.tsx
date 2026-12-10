@@ -1,4 +1,4 @@
-import { Archive, FileText, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, FileText, Flag, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { store, type ViewKind } from "@/lib/store";
 import { useStoreVersion } from "@/lib/hooks";
 import { cn } from "cn";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 
 const ITEMS: { k: ViewKind; label: string; Icon: typeof FileText }[] = [
   { k: "notes", label: "Notes", Icon: FileText },
+  { k: "priority", label: "Priority", Icon: Flag },
   { k: "archived", label: "Archived", Icon: Archive },
   { k: "trash", label: "Trash", Icon: Trash2 },
   { k: "shared", label: "Shared with me", Icon: Users },
