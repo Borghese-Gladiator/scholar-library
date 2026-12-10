@@ -124,6 +124,6 @@ export function startSync() {
   };
   window.addEventListener("online", poll);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && poll());
-  setInterval(() => document.visibilityState === "visible" && poll(), 30_000);
+  setInterval(() => document.visibilityState === "visible" && poll(), 25_000);
   poll();
 }

@@ -29,7 +29,7 @@ Do not use webhooks in version 1. Webhooks have these problems:
 - Todoist does not guarantee delivery. Events can come late, out of order, or not at all. Todoist says to use webhooks only as notifications.
 - A Vercel function cannot keep a connection open to the browser. To push a change to the browser, the app needs a hosted pub/sub service, or the browser must poll again.
 
-A poll every 30 seconds gives almost the same result with less code.
+A poll every 25 seconds gives almost the same result with less code. The poll is shorter than 30 seconds, because each request also takes time.
 
 ### Steps
 
@@ -39,13 +39,13 @@ A poll every 30 seconds gives almost the same result with less code.
   - The route calls `GET https://api.todoist.com/api/v1/tasks?project_id=<id>&limit=200`.
   - The response has `results` and `next_cursor`. Each page holds 200 tasks at most. To get the next page, send `next_cursor` as `cursor`. Stop when `next_cursor` is null.
   - The route returns the tasks to the browser. The token stays on the server.
-- [x] Call `/api/todoist` from the sync loop in `src/lib/sync.ts`. That loop runs every 30 seconds and also when the tab becomes visible again.
+- [x] Call `/api/todoist` from the sync loop in `src/lib/sync.ts`. That loop runs every 25 seconds and also when the tab becomes visible again.
 - [x] Show the tasks as a read-only list in the sidebar or in a pane.
 - [x] Add a unit test for the route in `tests/server.test.ts`. Use a fake `fetch`.
 
 ### Limits
 
-- Todoist allows 1000 requests for each user in 15 minutes. A poll every 30 seconds makes 30 requests in 15 minutes for each open tab.
+- Todoist allows 1000 requests for each user in 15 minutes. A poll every 25 seconds makes 36 requests in 15 minutes for each open tab.
 - The list shows only active tasks. Completed tasks are not in the response.
 
 ### Later
