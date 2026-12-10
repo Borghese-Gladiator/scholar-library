@@ -12,8 +12,8 @@ import {
   type NoteView,
   type TitleSource,
 } from "../../shared/note";
-import { hasUrgent, type Task } from "../../shared/tasks";
-import { applyTextDiff, toB64, toggleTask } from "../../shared/text";
+import { hasUrgent, localNow, type Task } from "../../shared/tasks";
+import { applyTextDiff, completeTask, toB64 } from "../../shared/text";
 import type { Change, FlagName } from "../../shared/types";
 import { LibraryDb, toChange, type DraftRow, type LogRow } from "./db";
 
@@ -295,7 +295,7 @@ class Store {
 
   tick(id: string, line: number) {
     const v = this.viewById(id);
-    const next = v && toggleTask(v.body, line);
+    const next = v && completeTask(v.body, line, localNow().slice(0, 10));
     if (next != null) this.setText(id, "body", next);
   }
 

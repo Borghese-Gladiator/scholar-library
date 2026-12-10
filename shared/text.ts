@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { DUE, parseTask, type Repeat } from "./tasks";
 
 export function toB64(u: Uint8Array): string {
   let s = "";
@@ -41,6 +42,38 @@ export function toggleTask(body: string, line: number): string | null {
   const m = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/.exec(lines[line] ?? "");
   if (!m) return null;
   lines[line] = m[1] + (m[2] === " " ? "x" : " ") + m[3] + lines[line].slice(m[0].length);
+  return lines.join("\n");
+}
+
+function step(x: Date, { every, unit }: Repeat): Date {
+  const y = x.getUTCFullYear(), m = x.getUTCMonth(), d = x.getUTCDate();
+  if (unit === "day" || unit === "week") return new Date(Date.UTC(y, m, d + (unit === "week" ? 7 : 1) * every));
+  if (unit === "weekday") {
+    let out = x;
+    for (let i = 0; i < every; i++) {
+      do out = new Date(out.getTime() + 864e5);
+      while (out.getUTCDay() % 6 === 0);
+    }
+    return out;
+  }
+  const to = m + (unit === "month" ? every : 12 * every);
+  return new Date(Date.UTC(y, to, Math.min(d, new Date(Date.UTC(y, to + 1, 0)).getUTCDate())));
+}
+
+export function nextDue(date: string, repeat: Repeat, today: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  let next = new Date(Date.UTC(y, m - 1, d));
+  do next = step(next, repeat);
+  while (next.toISOString().slice(0, 10) <= today);
+  return next.toISOString().slice(0, 10);
+}
+
+export function completeTask(body: string, line: number, today: string): string | null {
+  const lines = body.split("\n");
+  const t = parseTask(lines[line] ?? "");
+  if (!t?.repeat || !t.date || t.done) return toggleTask(body, line);
+  const next = nextDue(t.date, t.repeat, today);
+  lines[line] = lines[line].replace(DUE, (m) => m.replace(t.date!, next));
   return lines.join("\n");
 }
 

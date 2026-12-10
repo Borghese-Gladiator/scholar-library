@@ -1,7 +1,86 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { hasUrgent, parseTasks } from "../shared/tasks";
+import { hasUrgent, isOverdue, parseTask, parseTasks } from "../shared/tasks";
+import { completeTask } from "../shared/text";
+import { renderMarkdown } from "../src/lib/markdown";
 
-describe("parseTasks", () => {
+describe("parseTask", () => {
+  it("reads the full example line", () => {
+    expect(parseTask("- [ ] Pay rent @2026-12-15 09:00 every month !1 #home")).toEqual({
+      line: 0,
+      text: "Pay rent",
+      done: false,
+      date: "2026-12-15",
+      time: "09:00",
+      repeat: { every: 1, unit: "month" },
+      priority: 1,
+      labels: ["home"],
+    });
+  });
+
+  it.each([
+    ["- [ ] a @2026-12-15", { date: "2026-12-15", time: null, text: "a" }],
+    ["- [ ] a @2026-12-15 09:00", { date: "2026-12-15", time: "09:00" }],
+    ["- [ ] a @2026-12-15 every 2 weeks", { repeat: { every: 2, unit: "week" } }],
+    ["- [ ] a @2026-12-15 every weekday", { repeat: { every: 1, unit: "weekday" } }],
+    ["- [ ] a !2", { priority: 2, text: "a" }],
+    ["- [ ] a !4", { priority: null, text: "a !4" }],
+    ["- [ ] a #home #work", { labels: ["home", "work"], text: "a" }],
+    ["- [ ] fix #12", { labels: [], text: "fix #12" }],
+    ["- [x] Mail bob@example.com every day", { done: true, date: null, repeat: null, text: "Mail bob@example.com every day" }],
+    ["- [ ] Walk every day @2026-12-15", { repeat: null, text: "Walk every day" }],
+    ["* [ ] a", { text: "a" }],
+    ["1. [X] a", { done: true }],
+  ])("%s", (line, want) => {
+    expect(parseTask(line)).toMatchObject(want);
+  });
+
+  it("skips lines that are not tasks", () => {
+    expect(parseTask("plain @2026-12-15")).toBeNull();
+    expect(parseTasks("# T\n- [ ] a\ntext\n  - [x] b").map((t) => [t.line, t.text])).toEqual([
+      [1, "a"],
+      [3, "b"],
+    ]);
+  });
+
+  it("marks a past date as overdue", () => {
+    const t = parseTask("- [ ] a @2026-12-09 09:00")!;
+    expect(isOverdue(t, "2026-12-09 10:00")).toBe(true);
+    expect(isOverdue(t, "2026-12-09 08:00")).toBe(false);
+    expect(isOverdue(parseTask("- [ ] a @2026-12-09")!, "2026-12-09 23:00")).toBe(false);
+  });
+});
+
+describe("completeTask", () => {
+  it.each([
+    ["@2026-12-07 every day", "2026-12-09", "@2026-12-10 every day"],
+    ["@2026-12-07 every week", "2026-12-09", "@2026-12-14 every week"],
+    ["@2026-12-09 every 2 weeks", "2026-12-09", "@2026-12-23 every 2 weeks"],
+    ["@2026-01-31 every month", "2026-01-31", "@2026-02-28 every month"],
+    ["@2028-02-29 every year", "2028-02-29", "@2029-02-28 every year"],
+    ["@2026-12-11 every weekday", "2026-12-11", "@2026-12-14 every weekday"],
+    ["@2026-12-07 09:00 every day !1", "2026-12-09", "@2026-12-10 09:00 every day !1"],
+  ])("%s on %s", (rule, today, want) => {
+    expect(completeTask(`x\n- [ ] Pay ${rule}`, 1, today)).toBe(`x\n- [ ] Pay ${want}`);
+  });
+
+  it("ticks a task with no repeat rule", () => {
+    expect(completeTask("- [ ] Pay @2026-12-07", 0, "2026-12-09")).toBe("- [x] Pay @2026-12-07");
+    expect(completeTask("- [x] Pay @2026-12-07 every day", 0, "2026-12-09")).toBe("- [ ] Pay @2026-12-07 every day");
+  });
+});
+
+it("renders chips after the task text", () => {
+  const root = document.createElement("div");
+  root.innerHTML = renderMarkdown("- [ ] Pay rent @2030-12-15 09:00 every month !1 #home\n- [ ] Old @2020-01-01");
+  const [rent, old] = root.querySelectorAll("li");
+  expect([...rent.querySelectorAll(".sl-chip")].map((c) => c.textContent)).toEqual(["2030-12-15 09:00", "every month", "P1", "#home"]);
+  expect(rent.querySelector(".sl-chip")!.previousSibling!.textContent).toBe("Pay rent");
+  expect(rent.querySelector(".sl-chip-overdue")).toBeNull();
+  expect(old.querySelector(".sl-chip-overdue")?.textContent).toBe("2020-01-01");
+});
+
+describe("parseTasks priority marks", () => {
   it.each([
     ["- [ ] Call bank !1", { text: "Call bank", done: false, priority: 1 }],
     ["* [x] Done !2", { text: "Done", done: true, priority: 2 }],
@@ -13,7 +92,7 @@ describe("parseTasks", () => {
     ["- [ ] Wow!1", { text: "Wow!1", done: false, priority: null }],
     ["- [ ] Mail a!1@b.com", { text: "Mail a!1@b.com", done: false, priority: null }],
   ])("parses %j", (line, want) => {
-    expect(parseTasks(line)).toEqual([{ line: 0, ...want }]);
+    expect(parseTasks(line)).toMatchObject([{ line: 0, ...want }]);
   });
 
   it.each([["Plain line !1"], ["- plain item !1"], ["```\n- [ ] In code !1\n```"], ["~~~\n- [ ] In code !1\n~~~"]])(
