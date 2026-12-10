@@ -37,6 +37,12 @@ const SCHEMA = [
     data text not null,
     created_at timestamptz not null default now()
   )`,
+  `create table if not exists login_failures (
+    email text not null,
+    at timestamptz not null
+  )`,
+  `create index if not exists login_failures_email_at on login_failures(email, at)`,
+  `alter table users add column if not exists token_version int not null default 0`,
 ];
 
 export async function migrate(db: Db) {

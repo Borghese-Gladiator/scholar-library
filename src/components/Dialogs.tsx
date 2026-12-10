@@ -4,7 +4,9 @@ import { store } from "@/lib/store";
 import { formatDate } from "@/lib/hooks";
 import { updateSettings, useSettings } from "@/lib/settings";
 import { exportAll, importFile } from "@/lib/backup";
+import { changePassword } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -62,11 +64,62 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function ChangePassword() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  return (
+    <form
+      className="flex flex-col gap-2 py-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setMsg(null);
+        try {
+          await changePassword(current, next);
+          setCurrent("");
+          setNext("");
+          setMsg({ ok: true, text: "Password changed." });
+        } catch (err) {
+          setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not change the password. Try again." });
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <span className="text-sm font-medium">Change password</span>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+          Current password
+          <Input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+          New password
+          <Input type="password" autoComplete="new-password" required minLength={8} value={next} onChange={(e) => setNext(e.target.value)} />
+        </label>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+          Change password
+        </Button>
+        {msg && (
+          <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
+            {msg.text}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export function SettingsDialog({ open, onClose, onSignOutAll }: { open: boolean; onClose: () => void; onSignOutAll: () => void }) {
   const s = useSettings();
+  const [confirmAll, setConfirmAll] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>These settings stay on this device.</DialogDescription>
@@ -133,6 +186,27 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
             </div>
           </Row>
         </div>
+        <section aria-labelledby="settings-account" className="border-t pt-3">
+          <h3 id="settings-account" className="text-sm font-semibold">
+            Account
+          </h3>
+          <div className="divide-y">
+            <ChangePassword />
+            <Row label="Sign out all devices" hint="Each device must sign in again to sync. Its notes stay on it.">
+              <Button size="sm" variant="secondary" onClick={() => setConfirmAll(true)}>
+                Sign out all devices
+              </Button>
+            </Row>
+          </div>
+        </section>
+        <ConfirmDialog
+          open={confirmAll}
+          title="Sign out all devices?"
+          body="This device and every other device sign out. Each device must sign in again to sync. The notes on each device stay there."
+          action="Sign out all"
+          onClose={() => setConfirmAll(false)}
+          onConfirm={onSignOutAll}
+        />
       </DialogContent>
     </Dialog>
   );
