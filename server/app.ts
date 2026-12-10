@@ -1,8 +1,13 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
+import { applyChange, listTitle, newNote, viewOf } from "../shared/note";
+import { parseTasks } from "../shared/tasks";
 import { sniffImageType } from "../shared/text";
 import { FLAGS, MAX_IMAGE_BYTES, type Change } from "../shared/types";
 import type { Db } from "./db";
+
+export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
+export type PushPayload = { title: string; body: string; tag: string; noteId: string };
 
 export interface Ctx {
   db: Db;
@@ -10,7 +15,11 @@ export interface Ctx {
   cronSecret?: string;
   secure?: boolean;
   now?: () => Date;
+  vapidPublicKey?: string;
+  sendPush?: (sub: PushSub, payload: PushPayload) => Promise<number>;
 }
+
+export const pushReady = (v?: string) => !!v && !/^(mailto:)?TODO_/.test(v);
 
 const COOKIE = "folio_session";
 const YEAR = 60 * 60 * 24 * 365;
@@ -84,6 +93,7 @@ async function postChanges(req: Request, ctx: Ctx, uid: string) {
   if (!Array.isArray(list) || list.length > MAX_BATCH) return fail(400, "bad batch");
   const accepted: string[] = [];
   const rejected: string[] = [];
+  const notes = new Set<string>();
   for (const c of list) {
     if (!validChange(c)) {
       rejected.push(String(c?.id));
@@ -106,12 +116,115 @@ async function postChanges(req: Request, ctx: Ctx, uid: string) {
     );
     if (ins.length) {
       accepted.push(c.id);
+      notes.add(c.noteId);
       continue;
     }
     const mine = await ctx.db.query("select 1 as ok from changes where id = $1 and owner_id = $2", [c.id, uid]);
     (mine.length ? accepted : rejected).push(c.id);
   }
+  await findReminders(ctx, uid, [...notes]);
   return json({ accepted, rejected });
+}
+
+function zonedToUtc(date: string, time: string, tz: string) {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  });
+  const offset = (t: number) => {
+    const p = Object.fromEntries(fmt.formatToParts(t).map((x) => [x.type, Number(x.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
+  };
+  const wall = Date.parse(`${date}T${time}:00Z`);
+  return Number.isNaN(wall) ? NaN : wall - offset(wall - offset(wall));
+}
+
+async function findReminders(ctx: Ctx, uid: string, noteIds: string[]) {
+  if (!noteIds.length) return;
+  const [{ tz }] = await ctx.db.query("select tz from users where id = $1", [uid]);
+  const now = (ctx.now?.() ?? new Date()).getTime();
+  for (const id of noteIds) {
+    await ctx.db.query("delete from reminders where note_id = $1 and sent_at is null", [id]);
+    if (!tz) continue;
+    const n = newNote(id, uid);
+    for (const c of await ctx.db.query("select kind, payload, hlc from changes where note_id = $1 and owner_id = $2", [id, uid]))
+      applyChange(n, c);
+    const v = viewOf(n, uid);
+    if (v.archived || v.trashed || v.purged) continue;
+    const title = listTitle(v.title, v.body, "field");
+    for (const t of parseTasks(v.body)) {
+      if (t.done || !t.date || !t.time) continue;
+      const due = zonedToUtc(t.date, t.time, tz);
+      if (!(due > now)) continue;
+      await ctx.db.query(
+        "insert into reminders (note_id, owner_id, due_at, title, body, tag) values ($1, $2, $3, $4, $5, $6)",
+        [id, uid, new Date(due).toISOString(), title, t.text, `${id}@${t.date} ${t.time}`],
+      );
+    }
+  }
+}
+
+const validTz = (tz: unknown): tz is string => {
+  if (typeof tz !== "string" || tz.length > 64 || !/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(tz)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const shortStr = (s: unknown, max: number): s is string => typeof s === "string" && s.length > 0 && s.length <= max;
+
+async function subscribe(req: Request, ctx: Ctx, uid: string) {
+  const b = await req.json().catch(() => null);
+  const sub = b?.subscription;
+  let https = false;
+  try {
+    https = new URL(sub?.endpoint).protocol === "https:";
+  } catch {}
+  if (!https || !shortStr(sub.endpoint, 2000) || !shortStr(sub.keys?.p256dh, 200) || !shortStr(sub.keys?.auth, 200))
+    return fail(400, "bad subscription");
+  if (!validTz(b.tz)) return fail(400, "bad tz");
+  await ctx.db.query(
+    `insert into push_subscriptions (endpoint, user_id, p256dh, auth) values ($1, $2, $3, $4)
+     on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`,
+    [sub.endpoint, uid, sub.keys.p256dh, sub.keys.auth],
+  );
+  const changed = await ctx.db.query("update users set tz = $1 where id = $2 and tz is distinct from $1 returning id", [b.tz, uid]);
+  if (changed.length) {
+    const rows = await ctx.db.query("select distinct note_id from changes where owner_id = $1", [uid]);
+    await findReminders(ctx, uid, rows.map((r: any) => r.note_id));
+  }
+  return json({ ok: true });
+}
+
+async function remind(ctx: Ctx) {
+  const send = ctx.sendPush;
+  if (!send) return json({ sent: 0 });
+  const due = await ctx.db.query(
+    "update reminders set sent_at = $1 where sent_at is null and due_at <= $1 returning note_id, owner_id, title, body, tag",
+    [(ctx.now?.() ?? new Date()).toISOString()],
+  );
+  let sent = 0;
+  for (const r of due) {
+    const subs = await ctx.db.query("select endpoint, p256dh, auth from push_subscriptions where user_id = $1", [r.owner_id]);
+    for (const s of subs) {
+      const status = await send(
+        { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        { title: r.title, body: r.body, tag: r.tag, noteId: r.note_id },
+      ).catch((e) => Number(e?.statusCode) || 0);
+      if (status === 404 || status === 410) await ctx.db.query("delete from push_subscriptions where endpoint = $1", [s.endpoint]);
+      else if (status >= 200 && status < 300) sent++;
+    }
+  }
+  return json({ sent });
 }
 
 const COLS = "seq::int as seq, id, note_id as \"noteId\", kind, payload, device_id as \"deviceId\", hlc, owner_id as \"ownerId\"";
@@ -231,8 +344,9 @@ export async function handle(req: Request, ctx: Ctx): Promise<Response> {
     if (path === "/api/login" && m === "POST") return await login(req, ctx);
     if (path === "/api/logout" && m === "POST") return json({ ok: true }, 200, { "set-cookie": CLEAR_COOKIE });
 
-    if (path === "/api/cron/purge") {
+    if (path === "/api/cron/purge" || path === "/api/cron/remind") {
       if (!ctx.cronSecret || req.headers.get("authorization") !== `Bearer ${ctx.cronSecret}`) return fail(401, "unauthorized");
+      if (path === "/api/cron/remind") return await remind(ctx);
       return json({ purged: await purgeSweep(ctx.db, ctx.now?.() ?? new Date()) });
     }
 
@@ -248,6 +362,15 @@ export async function handle(req: Request, ctx: Ctx): Promise<Response> {
     if (path === "/api/changes" && m === "POST") return await postChanges(req, ctx, user.id);
     if (path === "/api/changes" && m === "GET") return await getChanges(url, ctx, user.id);
     if (path === "/api/shared" && m === "GET") return await getShared(ctx, user.id);
+    if (path === "/api/push/key" && m === "GET")
+      return pushReady(ctx.vapidPublicKey) ? json({ key: ctx.vapidPublicKey }) : fail(503, "Push is not set up.");
+    if (path === "/api/push/subscribe" && m === "POST") return await subscribe(req, ctx, user.id);
+    if (path === "/api/push/unsubscribe" && m === "POST") {
+      const b = await req.json().catch(() => null);
+      if (!shortStr(b?.endpoint, 2000)) return fail(400, "bad endpoint");
+      await ctx.db.query("delete from push_subscriptions where endpoint = $1 and user_id = $2", [b.endpoint, user.id]);
+      return json({ ok: true });
+    }
     const b = /^\/api\/blobs\/([^/]+)$/.exec(path);
     if (b && m === "PUT") return await putBlob(req, ctx, b[1]);
     if (b && m === "GET") return await getBlob(ctx, b[1]);
