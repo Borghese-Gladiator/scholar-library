@@ -34,11 +34,12 @@ Notes are private by default. A user can share a note. The other user then sees 
 
 ## 6. Views
 
-The left menu has three views.
+The left menu has five views.
 
 | View | Content |
 | --- | --- |
-| Notes | All notes that are not archived and not in trash. Pinned notes show first. |
+| Notes | All notes that are not archived and not in trash. Notes with an open priority 1 task show first, then pinned notes. |
+| Priority | The open tasks with a priority mark, from all notes in the Notes view. Grouped by priority. |
 | Archived | Notes that the user archived. They leave the Notes view. |
 | Trash | Notes that the user deleted. The user can restore them or delete them for good. |
 | Shared with me | Notes that the other user shared. Read only. Sorted by last update. |
@@ -114,6 +115,13 @@ Settings are stored on each device. They do not sync in version 1.
 - F41. The other user cannot edit, pin, archive, or trash a shared note.
 - F42. The other user duplicates a shared note into a new private note.
 - F43. When the owner turns Share off, or trashes the note, the note leaves the other user's view at the next sync.
+
+### 7.8a Task priority
+
+- F44. A task line can have a priority mark: `!1` (high), `!2`, or `!3`. Example: `- [ ] Call the bank !1`. The mark needs a space or the line start before it, and a space or the line end after it. A task line in a code block does not count.
+- F45. Preview shows the mark as a P1, P2, or P3 chip.
+- F46. The Priority view lists the open tasks with a mark, from the notes in the Notes view. A tick closes the task in its note. A click opens the note.
+- F47. In the Notes view, a note with an open `!1` task shows in a "Priority" group above "Pinned".
 
 ### 7.9 Layout
 

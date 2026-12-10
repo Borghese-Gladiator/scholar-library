@@ -12,7 +12,8 @@ import {
   type NoteView,
   type TitleSource,
 } from "../../shared/note";
-import { applyTextDiff, toB64 } from "../../shared/text";
+import { hasUrgent, type Task } from "../../shared/tasks";
+import { applyTextDiff, toB64, toggleTask } from "../../shared/text";
 import type { Change, FlagName } from "../../shared/types";
 import { LibraryDb, toChange, type DraftRow, type LogRow } from "./db";
 
@@ -22,7 +23,8 @@ export interface User {
   name: string;
 }
 
-export type ViewKind = "notes" | "archived" | "trash" | "shared";
+export type ViewKind = "notes" | "priority" | "archived" | "trash" | "shared";
+export type PriorityTask = { note: NoteView; task: Task };
 export type SortKey = "edited" | "created" | "title";
 export type SearchScope = "view" | "archived" | "all";
 
@@ -291,6 +293,12 @@ class Store {
     if (e) applyTextDiff(e.state.doc.getText(field), value);
   }
 
+  tick(id: string, line: number) {
+    const v = this.viewById(id);
+    const next = v && toggleTask(v.body, line);
+    if (next != null) this.setText(id, "body", next);
+  }
+
   text(id: string, field: "title" | "body") {
     return (this.own.get(id) ?? this.shared.get(id))?.state.doc.getText(field) ?? null;
   }
@@ -376,6 +384,7 @@ class Store {
     }
     const key = (v: NoteView) => (sort === "created" ? v.createdAt : v.editedAt);
     out.sort((a, b) => {
+      if (kind === "notes" && hasUrgent(a.tasks) !== hasUrgent(b.tasks)) return hasUrgent(a.tasks) ? -1 : 1;
       if (GROUPED.includes(kind) && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       if (sort === "title") return listTitle(a.title, a.body, source).localeCompare(listTitle(b.title, b.body, source), undefined, { sensitivity: "base" });
       return key(b) - key(a);
@@ -383,9 +392,31 @@ class Store {
     return out;
   }
 
-  counts() {
+  priorityTasks(query: string): PriorityTask[] {
+    const q = query.trim().toLowerCase();
+    const out: PriorityTask[] = [];
+    for (const e of this.own.values()) {
+      const v = this.view(e);
+      if (v.purged || v.archived || v.trashed) continue;
+      for (const t of v.tasks) {
+        if (t.done || !t.priority) continue;
+        if (q && !t.text.toLowerCase().includes(q)) continue;
+        out.push({ note: v, task: t });
+      }
+    }
+    out.sort((a, b) => a.task.priority! - b.task.priority! || b.note.editedAt - a.note.editedAt || a.task.line - b.task.line);
+    return out;
+  }
+
+  counts(): Record<ViewKind, number> {
     const n = (k: ViewKind) => this.select(k, "", "edited", "field").length;
-    return { notes: n("notes"), archived: n("archived"), trash: n("trash"), shared: n("shared") };
+    return {
+      notes: n("notes"),
+      priority: this.priorityTasks("").length,
+      archived: n("archived"),
+      trash: n("trash"),
+      shared: n("shared"),
+    };
   }
 
   async history(id: string) {
