@@ -1,6 +1,6 @@
-import { Archive, CalendarCheck, FileText, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, CalendarCheck, CalendarDays, CalendarRange, FileText, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { store, type ViewKind } from "@/lib/store";
-import { dueToday, type TaskViewKind } from "@/lib/tasks";
+import { dueToday, upcoming, type TaskViewKind } from "@/lib/tasks";
 import { useStoreVersion } from "@/lib/hooks";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,11 @@ export function Sidebar({
   onReauth: () => void;
 }) {
   useStoreVersion();
-  const counts = { ...store.counts(), today: dueToday().filter((t) => !t.done).length };
+  const counts: Partial<Record<ViewKind | TaskViewKind, number>> = {
+    ...store.counts(),
+    today: dueToday().filter((t) => !t.done).length,
+    upcoming: upcoming().length,
+  };
   const status = store.status;
 
   const item = ({ k, label, Icon }: { k: ViewKind | TaskViewKind; label: string; Icon: typeof FileText }) => (
@@ -62,6 +66,8 @@ export function Sidebar({
       <h3 className="px-4 pb-1 pt-4 text-xs font-medium text-muted-foreground">Tasks</h3>
       <nav aria-label="Tasks" className="flex flex-col gap-0.5 px-2">
         {item({ k: "today", label: "Today", Icon: CalendarCheck })}
+        {item({ k: "upcoming", label: "Upcoming", Icon: CalendarRange })}
+        {item({ k: "calendar", label: "Calendar", Icon: CalendarDays })}
       </nav>
       <div className="mt-auto flex flex-col gap-2 border-t border-sidebar-border p-3">
         <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">

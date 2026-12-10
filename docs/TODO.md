@@ -178,7 +178,7 @@ Steps:
 ### Tasks view and filters
 
 - [x] Add a Tasks group to the sidebar with a Today view. Today shows the tasks that are overdue or due today.
-- [ ] Add the Upcoming and Calendar views to the Tasks group.
+- [x] Add the Upcoming and Calendar views to the Tasks group.
 - [x] Build the task list in `src/lib/tasks.ts` from `store.own`. Parse a note again only when its text changes. Clear the cache in `touch()` in `src/lib/store.ts`, as `Entry.hay` does.
 - [x] Sort the tasks by date, then by priority, then by time.
 - [x] Add filters above the list: priority, label, and open or done. The filters combine with AND. Keep them on the device.
@@ -194,7 +194,7 @@ Later, only if needed: saved filters, and a filter query language.
 - [x] For `every month` on the 29th, 30th, or 31st, use the last day of a shorter month. After a short month, the day can stay earlier. Accept this limit.
 - [x] Put this code in `shared/text.ts`, next to `toggleTask`. Preview and the Tasks view both use it.
 - [x] Add unit tests: every day, every week, every 2 weeks, every month on the 31st, every year on 29 February, and every weekday from a Friday.
-- [ ] Show the next dates of a repeat task in the Calendar view. Calculate them for the month on the screen. Do not store them.
+- [x] Show the next dates of a repeat task in the Calendar view. Calculate them for the month on the screen. Do not store them.
 
 ### Reminders and notifications
 
@@ -238,12 +238,12 @@ Later, only if needed: reminders before the due time, such as `remind 30m`.
 
 ### Calendar
 
-- [ ] Upcoming: a list of the next 14 days, grouped by day. A day with no tasks does not show.
-- [ ] Calendar: a month grid. Build it with CSS grid and `Date`. Do not add a calendar library.
+- [x] Upcoming: a list of the next 14 days, grouped by day. A day with no tasks does not show.
+- [x] Calendar: a month grid. Build it with CSS grid and `Date`. Do not add a calendar library.
   - Each day shows its tasks. On a phone, each day shows a dot. A tap on a day shows its tasks below the grid.
   - The week starts on Monday.
   - Two arrows go to the month before and the month after. A "Today" button goes back to the current month.
-- [ ] Add a Playwright test: add a task with a date, then find it in Today and in Calendar.
+- [x] Add a Playwright test: add a task with a date, then find it in Today and in Calendar.
 
 Later, only if needed: a week view with time slots, and drag to move a task to a different date.
 

@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { DUE, parseTask, type Repeat } from "./tasks";
+import { DUE, parseTask, type Repeat, type Task } from "./tasks";
 
 export function toB64(u: Uint8Array): string {
   let s = "";
@@ -66,6 +66,19 @@ export function nextDue(date: string, repeat: Repeat, today: string): string {
   do next = step(next, repeat);
   while (next.toISOString().slice(0, 10) <= today);
   return next.toISOString().slice(0, 10);
+}
+
+export function addDays(day: string, n: number) {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+export function datesIn(t: Task, from: string, to: string): string[] {
+  if (t.done || !t.date) return [];
+  if (!t.repeat) return t.date >= from && t.date <= to ? [t.date] : [];
+  const out: string[] = [];
+  for (let d = t.date < from ? nextDue(t.date, t.repeat, addDays(from, -1)) : t.date; d <= to; d = nextDue(d, t.repeat, d)) out.push(d);
+  return out;
 }
 
 export function completeTask(body: string, line: number, today: string): string | null {

@@ -1,8 +1,11 @@
 import { listTitle, type TitleSource } from "../../shared/note";
 import { compareTasks, localNow, parseTasks, type Task } from "../../shared/tasks";
+import { addDays } from "../../shared/text";
 import { placeOf, store } from "./store";
 
-export type TaskViewKind = "today";
+export const TASK_VIEWS = ["today", "upcoming", "calendar"] as const;
+export type TaskViewKind = (typeof TASK_VIEWS)[number];
+export const isTaskView = (k: string): k is TaskViewKind => (TASK_VIEWS as readonly string[]).includes(k);
 export type TaskRow = Task & { noteId: string; note: string };
 
 export const today = () => localNow().slice(0, 10);
@@ -22,4 +25,10 @@ export function allTasks(source: TitleSource = "field"): TaskRow[] {
 export function dueToday(source?: TitleSource) {
   const day = today();
   return allTasks(source).filter((t) => !!t.date && t.date <= day);
+}
+
+export function upcoming(source?: TitleSource) {
+  const from = today();
+  const to = addDays(from, 13);
+  return allTasks(source).filter((t) => !t.done && !!t.date && t.date >= from && t.date <= to);
 }
