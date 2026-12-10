@@ -1,6 +1,7 @@
 import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
+import { isOverdue, parseTask, repeatText, stripTokens } from "../../shared/tasks";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true }).use(footnote);
 
@@ -32,11 +33,27 @@ md.core.ruler.push("tasks", (state) => {
     const first = kids?.[0];
     if (!kids || !first || first.type !== "text") continue;
     first.content = first.content.slice(m[0].length);
+    const end = kids.findIndex((k) => k.type === "softbreak" || k.type === "hardbreak");
+    const head = end < 0 ? kids.length : end;
+    const task = parseTask("- " + t[i].content.split("\n")[0])!;
+    for (const k of kids.slice(0, head)) if (k.type === "text") k.content = stripTokens(k.content);
+    const chips = new state.Token("html_inline", "", 0);
+    chips.content = [
+      task.date && chip(task.time ? `${task.date} ${task.time}` : task.date, isOverdue(task) ? "sl-chip sl-chip-overdue" : "sl-chip"),
+      task.repeat && chip(repeatText(task.repeat)),
+      task.priority && chip(`P${task.priority}`),
+      ...task.labels.map((l) => chip(`#${l}`)),
+    ]
+      .filter(Boolean)
+      .join("");
+    kids.splice(head, 0, chips);
     const box = new state.Token("html_inline", "", 0);
     box.content = `<input type="checkbox" data-line="${t[i].map?.[0] ?? 0}" ${m[1] === " " ? "" : "checked"} />`;
     kids.unshift(box);
   }
 });
+
+const chip = (s: string, cls = "sl-chip") => `<span class="${cls}">${md.utils.escapeHtml(s)}</span>`;
 
 export function renderMarkdown(src: string): string {
   const html = md.render(src);

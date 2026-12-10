@@ -180,6 +180,8 @@
   .sl-prose hr { @apply my-4 border-border; }
   .sl-prose img { @apply my-2 max-h-96 max-w-full rounded-md; }
   .sl-prose .footnotes { @apply text-xs text-muted-foreground; }
+  .sl-chip { @apply ml-1.5 inline-block rounded-sm border border-border px-1.5 align-middle text-xs leading-5 text-muted-foreground; }
+  .sl-chip-overdue { @apply border-destructive/40 text-destructive; }
   .sl-img-loading { @apply min-h-16 min-w-32 bg-muted text-xs text-muted-foreground; }
 
   .tok-keyword, .tok-macroName { color: var(--syntax-keyword); }

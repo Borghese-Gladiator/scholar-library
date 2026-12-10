@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  CalendarPlus,
   Copy,
   Eye,
   History as HistoryIcon,
@@ -15,7 +16,9 @@ import {
   Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { toggleTask } from "../../shared/text";
+import { EditorView } from "@codemirror/view";
+import { completeTask } from "../../shared/text";
+import { localNow } from "../../shared/tasks";
 import { store } from "@/lib/store";
 import { ago, focusTitleFor, useStoreVersion, useYText } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
@@ -47,6 +50,13 @@ export function NotePane({
   useStoreVersion();
   const v = store.viewById(id);
   const [preview, setPreview] = useState(false);
+  const [dating, setDating] = useState(false);
+  const dateInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try {
+      dateInput.current?.showPicker();
+    } catch {}
+  }, [dating]);
   const titleText = store.text(id, "title");
   const bodyText = store.text(id, "body");
   const title = useYText(titleText);
@@ -96,6 +106,38 @@ export function NotePane({
             }}
           >
             <Share2 className="size-4" strokeWidth={1.5} />
+          </Button>
+        )}
+
+        {editable && !preview && dating && (
+          <input
+            type="datetime-local"
+            aria-label="Due date"
+            className="h-8 rounded-md border bg-transparent px-2 text-xs"
+            ref={dateInput}
+            autoFocus
+            onKeyDown={(e) => e.key === "Escape" && setDating(false)}
+            onChange={(e) => {
+              const view = EditorView.findFromDOM(document.querySelector<HTMLElement>(".cm-editor")!);
+              if (!e.target.value || !view) return;
+              const at = view.state.doc.lineAt(view.state.selection.main.head).to;
+              view.dispatch({ changes: { from: at, insert: ` @${e.target.value.replace("T", " ")}` } });
+              setDating(false);
+              view.focus();
+            }}
+          />
+        )}
+
+        {editable && !preview && (
+          <Button
+            variant={dating ? "secondary" : "ghost"}
+            size="icon"
+            aria-label="Add date"
+            title="Add date"
+            aria-pressed={dating}
+            onClick={() => setDating((d) => !d)}
+          >
+            <CalendarPlus className="size-4" strokeWidth={1.5} />
           </Button>
         )}
 
@@ -212,7 +254,7 @@ export function NotePane({
               onToggleTask={
                 editable
                   ? (line) => {
-                      const next = toggleTask(body, line);
+                      const next = completeTask(body, line, localNow().slice(0, 10));
                       if (next != null) store.setText(id, "body", next);
                     }
                   : undefined

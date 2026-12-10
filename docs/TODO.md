@@ -170,10 +170,10 @@ Rules:
 
 Steps:
 
-- [ ] Write the parser in `shared/tasks.ts`. The browser and the server both use it.
-- [ ] Add unit tests for each row of the table, and for an email address that contains `@`.
-- [ ] Add an "Add date" button to the note toolbar. It opens a native `<input type="datetime-local">` and adds the token at the end of the current line.
-- [ ] In Preview, show the date, the priority, and the labels as small chips. Show an overdue date in red.
+- [x] Write the parser in `shared/tasks.ts`. The browser and the server both use it.
+- [x] Add unit tests for each row of the table, and for an email address that contains `@`.
+- [x] Add an "Add date" button to the note toolbar. It opens a native `<input type="datetime-local">` and adds the token at the end of the current line.
+- [x] In Preview, show the date, the priority, and the labels as small chips. Show an overdue date in red.
 
 ### Tasks view and filters
 
@@ -188,11 +188,11 @@ Later, only if needed: saved filters, and a filter query language.
 
 ### Tasks that repeat
 
-- [ ] When the user ticks a task that has a repeat rule, do not set `[x]`. Move the date to the next date after today, and keep `[ ]`.
-- [ ] Step from the due date, not from today. Then a task that is due each Monday stays on Monday.
-- [ ] For `every month` on the 29th, 30th, or 31st, use the last day of a shorter month. After a short month, the day can stay earlier. Accept this limit.
-- [ ] Put this code in `shared/text.ts`, next to `toggleTask`. Preview and the Tasks view both use it.
-- [ ] Add unit tests: every day, every week, every 2 weeks, every month on the 31st, every year on 29 February, and every weekday from a Friday.
+- [x] When the user ticks a task that has a repeat rule, do not set `[x]`. Move the date to the next date after today, and keep `[ ]`.
+- [x] Step from the due date, not from today. Then a task that is due each Monday stays on Monday.
+- [x] For `every month` on the 29th, 30th, or 31st, use the last day of a shorter month. After a short month, the day can stay earlier. Accept this limit.
+- [x] Put this code in `shared/text.ts`, next to `toggleTask`. Preview and the Tasks view both use it.
+- [x] Add unit tests: every day, every week, every 2 weeks, every month on the 31st, every year on 29 February, and every weekday from a Friday.
 - [ ] Show the next dates of a repeat task in the Calendar view. Calculate them for the month on the screen. Do not store them.
 
 ### Reminders and notifications
