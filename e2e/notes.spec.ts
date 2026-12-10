@@ -174,3 +174,33 @@ test("trash on one device loses to a newer edit on another", async ({ browser })
   await a.ctx.close();
   await b.ctx.close();
 });
+
+test("priority tasks: Notes group, Preview chip, and Priority view", async ({ browser }) => {
+  const { ctx, page } = await freshUser(browser);
+  const list = page.getByRole("region", { name: "Note list" });
+  await newNote(page, "Shop", "- [ ] Buy milk !3");
+  await newNote(page, "Errands", "- [ ] Call bank !1");
+  await newNote(page, "Plain", "- [ ] Walk");
+
+  await expect(list.getByRole("heading", { name: "Priority", exact: true })).toBeVisible();
+  await expect(list.locator("[data-note-id]").first()).toContainText("Errands");
+
+  await list.getByRole("button", { name: /^Errands/ }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByTestId("preview").getByTitle("Priority 1")).toHaveText("P1");
+  await expect(page.getByTestId("preview")).not.toContainText("!1");
+
+  await page.getByRole("button", { name: /^Priority/ }).click();
+  await expect(list.getByRole("heading", { name: "Priority 1" })).toBeVisible();
+  await expect(list.getByRole("heading", { name: "Priority 3" })).toBeVisible();
+  await expect(list.getByRole("checkbox", { name: "Complete Buy milk" })).toBeVisible();
+  await expect(list.getByText("Walk")).toHaveCount(0);
+  await list.getByRole("checkbox", { name: "Complete Call bank" }).click();
+  await expect(list.getByRole("checkbox", { name: "Complete Call bank" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^Notes/ }).click();
+  await expect(list.getByRole("heading", { name: "Priority", exact: true })).toHaveCount(0);
+  await list.getByRole("button", { name: /^Errands/ }).click();
+  await expect(page.locator(".cm-content")).toContainText("- [x] Call bank !1");
+  await ctx.close();
+});

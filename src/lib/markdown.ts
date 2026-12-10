@@ -39,7 +39,7 @@ md.core.ruler.push("tasks", (state) => {
     for (const k of kids.slice(0, head)) if (k.type === "text") k.content = stripTokens(k.content);
     const chips = new state.Token("html_inline", "", 0);
     chips.content = taskChips(task)
-      .map((c) => chip(c.text, c.overdue ? "sl-chip sl-chip-overdue" : "sl-chip"))
+      .map((c) => chip(c.text, c.overdue ? "sl-chip sl-chip-overdue" : c.pri ? `sl-chip sl-pri sl-pri-${c.pri}` : "sl-chip"))
       .join("");
     kids.splice(head, 0, chips);
     const box = new state.Token("html_inline", "", 0);
