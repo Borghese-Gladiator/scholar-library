@@ -8,6 +8,8 @@ Values that the owner must set. `.env.example` lists each environment variable w
 - [ ] `VAPID_PRIVATE_KEY`: set it in Vercel > Project Settings > Environment Variables. Copy the private key from the same `npx web-push generate-vapid-keys` run.
 - [ ] `VAPID_SUBJECT`: set it in Vercel > Project Settings > Environment Variables. Use `mailto:` and your email address, for example `mailto:you@example.com`.
 - [ ] `CRON_SECRET`: make sure that the value in Vercel > Project Settings > Environment Variables has 16 or more characters, because the Vercel Schedule sends it. To make one, run `openssl rand -hex 32`.
+- [ ] `TODOIST_TOKEN`: set it in Vercel > Project Settings > Environment Variables. To get it, open Todoist > Settings > Integrations > Developer and copy the API token.
+- [ ] `TODOIST_PROJECT_ID`: replace `TODO_TODOIST_PROJECT_ID` in the `TODOIST_PROJECT_ID` constant in `server/app.ts`. To get it, open the project in the Todoist web app. The ID is the last part of the URL, after the last `-`.
 - [ ] After the VAPID keys are set, turn on "Notifications on this device" in Settings on each phone and laptop. On iPhone and iPad, add the app to the Home Screen first. Then add a task that is due in a few minutes, close the app, and check that one reminder comes.
 
 ## Todoist project view
@@ -31,15 +33,15 @@ A poll every 30 seconds gives almost the same result with less code.
 
 ### Steps
 
-- [ ] Get a Todoist API token. Put it in a Vercel environment variable, `TODOIST_TOKEN`. Do not put it in the code.
-- [ ] Put the project ID in a constant on the server.
-- [ ] Add `GET /api/todoist` to `server/app.ts`, after the session check.
+- [x] Get a Todoist API token. Put it in a Vercel environment variable, `TODOIST_TOKEN`. Do not put it in the code. The server reads it now. See "Setup".
+- [x] Put the project ID in a constant on the server.
+- [x] Add `GET /api/todoist` to `server/app.ts`, after the session check.
   - The route calls `GET https://api.todoist.com/api/v1/tasks?project_id=<id>&limit=200`.
   - The response has `results` and `next_cursor`. Each page holds 200 tasks at most. To get the next page, send `next_cursor` as `cursor`. Stop when `next_cursor` is null.
   - The route returns the tasks to the browser. The token stays on the server.
-- [ ] Call `/api/todoist` from the sync loop in `src/lib/sync.ts`. That loop runs every 30 seconds and also when the tab becomes visible again.
-- [ ] Show the tasks as a read-only list in the sidebar or in a pane.
-- [ ] Add a unit test for the route in `tests/server.test.ts`. Use a fake `fetch`.
+- [x] Call `/api/todoist` from the sync loop in `src/lib/sync.ts`. That loop runs every 30 seconds and also when the tab becomes visible again.
+- [x] Show the tasks as a read-only list in the sidebar or in a pane.
+- [x] Add a unit test for the route in `tests/server.test.ts`. Use a fake `fetch`.
 
 ### Limits
 

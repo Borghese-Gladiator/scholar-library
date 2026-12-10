@@ -1,4 +1,4 @@
-import { Archive, CalendarCheck, CalendarDays, CalendarRange, FileText, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Archive, CalendarCheck, CalendarDays, CalendarRange, FileText, ListTodo, LogOut, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { store, type ViewKind } from "@/lib/store";
 import { dueToday, upcoming, type TaskViewKind } from "@/lib/tasks";
 import { useStoreVersion } from "@/lib/hooks";
@@ -68,6 +68,7 @@ export function Sidebar({
         {item({ k: "today", label: "Today", Icon: CalendarCheck })}
         {item({ k: "upcoming", label: "Upcoming", Icon: CalendarRange })}
         {item({ k: "calendar", label: "Calendar", Icon: CalendarDays })}
+        {item({ k: "todoist", label: "Todoist", Icon: ListTodo })}
       </nav>
       <div className="mt-auto flex flex-col gap-2 border-t border-sidebar-border p-3">
         <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">

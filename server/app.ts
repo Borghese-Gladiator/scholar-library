@@ -17,9 +17,15 @@ export interface Ctx {
   now?: () => Date;
   vapidPublicKey?: string;
   sendPush?: (sub: PushSub, payload: PushPayload) => Promise<number>;
+  todoistToken?: string;
+  todoistProjectId?: string;
+  fetch?: typeof fetch;
 }
 
-export const pushReady = (v?: string) => !!v && !/^(mailto:)?TODO_/.test(v);
+export const TODOIST_PROJECT_ID = "TODO_TODOIST_PROJECT_ID";
+const TODOIST_TASKS = "https://api.todoist.com/api/v1/tasks";
+
+export const isSet = (v?: string) => !!v && !/^(mailto:)?TODO_/.test(v);
 
 const COOKIE = "folio_session";
 const YEAR = 60 * 60 * 24 * 365;
@@ -227,6 +233,25 @@ async function remind(ctx: Ctx) {
   return json({ sent });
 }
 
+async function todoistTasks(ctx: Ctx) {
+  const { todoistToken: token, todoistProjectId: project } = ctx;
+  if (!isSet(token) || !isSet(project)) return fail(503, "Todoist is not set up.");
+  const get = ctx.fetch ?? fetch;
+  const tasks = [];
+  let cursor: string | null = null;
+  do {
+    const q = new URLSearchParams({ project_id: project!, limit: "200" });
+    if (cursor) q.set("cursor", cursor);
+    const r = await get(`${TODOIST_TASKS}?${q}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+    const page = r?.ok ? await r.json().catch(() => null) : null;
+    if (!Array.isArray(page?.results)) return fail(502, "Todoist did not answer.");
+    for (const t of page.results)
+      tasks.push({ id: t.id, content: t.content, description: t.description, priority: t.priority, due: t.due ?? null, labels: t.labels ?? [] });
+    cursor = page.next_cursor ?? null;
+  } while (cursor);
+  return json({ tasks });
+}
+
 const COLS = "seq::int as seq, id, note_id as \"noteId\", kind, payload, device_id as \"deviceId\", hlc, owner_id as \"ownerId\"";
 
 async function getChanges(url: URL, ctx: Ctx, uid: string) {
@@ -363,7 +388,8 @@ export async function handle(req: Request, ctx: Ctx): Promise<Response> {
     if (path === "/api/changes" && m === "GET") return await getChanges(url, ctx, user.id);
     if (path === "/api/shared" && m === "GET") return await getShared(ctx, user.id);
     if (path === "/api/push/key" && m === "GET")
-      return pushReady(ctx.vapidPublicKey) ? json({ key: ctx.vapidPublicKey }) : fail(503, "Push is not set up.");
+      return isSet(ctx.vapidPublicKey) ? json({ key: ctx.vapidPublicKey }) : fail(503, "Push is not set up.");
+    if (path === "/api/todoist" && m === "GET") return await todoistTasks(ctx);
     if (path === "/api/push/subscribe" && m === "POST") return await subscribe(req, ctx, user.id);
     if (path === "/api/push/unsubscribe" && m === "POST") {
       const b = await req.json().catch(() => null);
